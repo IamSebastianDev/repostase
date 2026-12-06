@@ -1,0 +1,18 @@
+# Formatting happens here, never by hand: staged files are formatted and
+# re-staged, so what is committed is always formatted. Lefthook skips a job
+# when none of its globs match a staged file; the flags below cover the other
+# case, where files match but the tool's own ignore rules exclude all of them
+# (a lone package-lock.json, for example).
+pre-commit:
+  jobs:
+    - name: rustfmt
+      glob: "*.rs"
+      run: rustfmt {staged_files}
+      stage_fixed: true
+    - name: oxfmt
+      glob: "*.{ts,tsx,js,json,css,md,yml}"
+      run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: oxlint
+      glob: "*.{ts,tsx,js}"
+      run: npx oxlint --no-error-on-unmatched-pattern {staged_files}

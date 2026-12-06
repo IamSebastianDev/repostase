@@ -1,0 +1,24 @@
+{
+  "name": "bytewinter",
+  "private": true,
+  "workspaces": [
+    "packages/@repository/*",
+    "packages/@bytewinter/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install",
+    "lint": "oxlint --no-error-on-unmatched-pattern",
+    "format:check": "oxfmt --check",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "lefthook": "^2.3.1",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "lefthook": false
+  }
+}

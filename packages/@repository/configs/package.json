@@ -1,0 +1,8 @@
+{
+  "name": "@repository/configs",
+  "private": true,
+  "files": [
+    "tsconfig.base.json"
+  ],
+  "type": "module"
+}

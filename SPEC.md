@@ -1,0 +1,120 @@
+# Bytewinter: spec v0.1
+
+A macOS menu bar app that scans a drive for git repositories, reports statistics about them, and periodically removes regenerable build output (`target/`, `node_modules`, …) from repos that have gone quiet. Swept repos can be rebuilt with one click.
+
+Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
+
+## 1. Problem
+
+- Repos pile up on the laptop and keep growing.
+- Inactive repos don't clean up after themselves; cleanup is manual.
+- Deleting whole repos and re-cloning loses uncommitted work.
+- Rust `target/` directories are the biggest offenders.
+
+## 2. Scope
+
+**v1 (tier 1 only):** scan, statistics, sweep regenerable artifacts, rebuild on demand, menu bar UI, scheduled sweeps.
+
+**Not in v1:** deleting or archiving whole repos ("dehydrate": snapshot refs, bundles, clone-and-restore). The data model should leave room for it; see §10.
+
+**Non-goals:** touching tracked files, uncommitted changes, or ignored files the app does not recognise (e.g. `.env`). Cross-platform support: the app is **macOS only**.
+
+## 3. Core concepts
+
+- **Repo:** a directory containing `.git` (file or directory, so worktrees and submodules are detected). The scanner does not descend into known artifact directories or into nested `.git` internals.
+- **Last activity:** the later of the HEAD commit date and the newest mtime among tracked files. Shown in the UI as "N days ago". Stale means last activity is older than the threshold (default 90 days).
+- **Regenerable artifact:** a directory that (a) matches the allowlist, (b) sits next to its marker file, (c) is git-ignored and untracked. See §5.
+- **States:** `Active`, `Stale`, `Pinned`, `Swept`.
+  - Pinned repos are never touched.
+  - Swept means the artifacts were removed by the app and a rebuild is possible.
+
+## 4. Scanner
+
+- Input: one or more root paths (default: user-chosen; the author's repos live on `/Volumes/Repositories`).
+- Walk with the `ignore`/`walkdir` family, in parallel; skip `.git` internals, `node_modules`, `target`, `Library`, and `.Trash`.
+- Per repo, collect:
+  - **Activity:** last commit date, last file mtime, commit count, branch count.
+  - **Size:** `.git`, tracked source, regenerable artifacts, other ignored files. Use allocated size (`st_blocks`), not logical size, because APFS clones and sparse files make logical size misleading.
+  - **Code:** file count and LOC per language via the `tokei` crate as a library.
+  - **State:** dirty, unpushed commits, pinned, swept.
+- Git data comes from shelling out to the `git` binary (more faithful than libgit2, easier to debug).
+- Results are stored as a snapshot in SQLite after every scan, which enables the history chart.
+- Scans are incremental where cheap (skip repos whose HEAD, index mtime and root mtime are unchanged) and always cancellable.
+
+## 5. Sweep engine
+
+### Allowlist (marker → directories → rebuild)
+
+| Marker                                | Removed                                             | Rebuild                                               |
+| ------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| `Cargo.toml`                          | `target/`                                           | `cargo build`                                         |
+| `package.json`                        | `node_modules/`, `.next/`, `.nuxt/`, `.svelte-kit/` | `npm ci` (if `package-lock.json`), else `npm install` |
+| `pyproject.toml` / `requirements.txt` | `.venv/`, `__pycache__/`, `.pytest_cache/`          | recreate venv + install                               |
+| `Package.swift`                       | `.build/`                                           | `swift build`                                         |
+| `build.gradle(.kts)`                  | `build/`, `.gradle/`                                | `./gradlew build`                                     |
+
+The list is user-extendable. Opt-in only (off by default): `dist/`, `build/` without a Gradle marker, CMake build dirs.
+
+### Safety invariants (never relaxed by settings)
+
+1. Only delete a path that `git check-ignore` confirms is ignored **and** contains no tracked files (`git ls-files` empty under it).
+2. Only delete directories on the allowlist, next to their marker.
+3. Never follow symlinks. Never resolve outside the repo root. Never delete a repo root, `.git`, or the scan root.
+4. Skip a repo if it is pinned, is more recent than the threshold, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running).
+5. Dirty repos may be swept (only ignored artifacts are removed), but uncommitted files are shown as "kept" in the review screen.
+6. Dry-run is the default mode; every real sweep is preceded by a computed plan, and every sweep is logged (repo, path, bytes, time).
+7. Deletion is permanent (`remove_dir_all`), not Trash, because the content is regenerable and the point is to free space. Revisit if this proves too scary (see §10).
+
+### Manifest
+
+Before deleting, store per repo: which artifact dirs existed, their sizes, and which profiles were present (for example `target/debug` vs `target/release`), plus the detected toolchain. The rebuild uses this so "restore" matches what was there.
+
+## 6. Restore (rebuild)
+
+- Button on any Swept repo. Runs the rebuild command from the manifest in the repo root, streaming output into the UI; cancellable.
+- Shows elapsed time. Rebuilds can be slow, which is the trade-off of tier 1.
+- On success the repo returns to Active and its sizes are rescanned.
+
+## 7. Scheduler
+
+- Runs inside the app process; the app starts at login (macOS login item / LaunchAgent via the Tauri autostart plugin).
+- Default: scan daily, sweep stale repos after the scan.
+- **First-run default is "review first":** the scheduled run produces a plan and a notification ("41.8 GB ready to reclaim") and waits. The user can switch to automatic sweeping in settings.
+- Automatic sweeps send a macOS notification summarising what was freed.
+- Pause/resume from the tray.
+
+## 8. UI (see mockups)
+
+1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
+2. **Dashboard:**
+   - KPI cards: repos, total size, reclaimable, files, lines of code.
+   - Disk usage over time (weekly snapshots, sweeps annotated).
+   - Where the space goes: source, `.git`, other ignored (kept), regenerable.
+   - Language breakdown by LOC.
+   - Repo table: last activity, size breakdown, reclaimable, files, LOC, state, Sweep/Restore.
+3. **Sweep review (dry run):** per-repo checklist with exactly which folders go and how large they are; uncommitted files marked as kept; pinned/active repos listed as skipped; confirm button shows the total.
+4. **Not yet designed:** settings (scan roots, threshold, schedule, allowlist, pins) and a per-repo detail view.
+
+## 9. Architecture
+
+- **Shell:** Tauri 2 (menu bar extra via the tray API, notifications, autostart). UI in webview, proposed: Nørd.
+- **Core (Rust):** scanner, stats, sweep engine, rebuild runner, scheduler, SQLite access (`rusqlite`). The core is a library crate with a thin CLI (`bytewinter scan`, `bytewinter plan`, `bytewinter sweep`) so it can be tested without the GUI.
+- **Storage:** SQLite in `~/Library/Application Support/Bytewinter/`: tables for `roots`, `repos`, `scans`, `repo_stats`, `sweeps`, `sweep_items`, `manifests`, `settings`.
+- **IPC:** Tauri commands and events; long jobs (scan, sweep, rebuild) emit progress events and are cancellable.
+- **Package manager for the UI:** standard npm.
+
+## 10. macOS notes and open points
+
+- **Permissions:** scanning Documents/Desktop/Downloads and external or network volumes may trigger TCC prompts; the app needs guidance for Full Disk Access if the user scans protected locations. Volumes under `/Volumes` need to be mounted: handle "root unavailable" gracefully, never as "everything was deleted".
+- **Spotlight/Time Machine:** worth considering `.metadata_never_index` and Time Machine exclusions for artifact dirs. Out of scope for v1, noted for later.
+- **Distribution:** local build first; signing/notarization only if the app is ever shared.
+- **Open question: Trash vs permanent delete** (currently permanent).
+- **Open question: sweep during active hours?** Maybe only when on AC power / idle.
+- **Future (tier 2, "dehydrate"):** snapshot uncommitted and untracked state into hidden refs, bundle local-only commits/branches, archive unrecognised ignored files, remove the working tree, restore by clone + apply. Needs handling for submodules, worktrees, LFS and repos without remotes. Keep `sweeps` and `manifests` schemas general enough to host it.
+
+## 11. Milestones
+
+1. **M1: core + CLI:** scanner, stats, SQLite snapshots, `plan` as a dry-run report. Verified against real repos before anything is deleted.
+2. **M2: sweep + rebuild** in the core, with all §5 invariants covered by tests (temporary repos with tracked/ignored/symlinked/dirty fixtures).
+3. **M3: Tauri shell:** tray popover, dashboard, review screen, notifications.
+4. **M4: scheduler, settings, pins, history chart.**

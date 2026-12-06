@@ -1,0 +1,6 @@
+//! Bytewinter's core: everything the CLI and the desktop shell share.
+//!
+//! The core is a library so each domain can be exercised without a GUI.
+//! Domains live in their own modules, one concern per file.
+
+pub mod scanner;
