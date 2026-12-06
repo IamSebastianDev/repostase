@@ -1,0 +1,264 @@
+mod fixtures;
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use bytewinter_core::scanner::{RepoStats, scan_repo};
+use bytewinter_core::sweep::{PlanConfig, SkipReason, plan_sweep};
+use fixtures::{
+    DAY, age_files, commit_all, git, git_repo, rust_project, set_mtime, symlink_dir, write_file,
+};
+use tempfile::tempdir;
+
+const NOW: i64 = 1_800_000_000;
+
+fn artifact_paths(stats: &RepoStats) -> Vec<PathBuf> {
+    stats
+        .artifacts
+        .iter()
+        .map(|artifact| artifact.path.clone())
+        .collect()
+}
+
+#[test]
+fn finds_build_output_next_to_its_marker() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    write_file(&repo.join("web/package.json"), "{}\n");
+    write_file(&repo.join(".gitignore"), "target/\nnode_modules/\n");
+    write_file(
+        &repo.join("web/node_modules/left-pad/index.js"),
+        "module.exports = 1;\n",
+    );
+
+    let stats = scan_repo(&repo).expect("scan");
+
+    assert_eq!(
+        artifact_paths(&stats),
+        [PathBuf::from("target"), PathBuf::from("web/node_modules")]
+    );
+    assert_eq!(
+        stats.sizes.regenerable,
+        stats
+            .artifacts
+            .iter()
+            .map(|artifact| artifact.bytes)
+            .sum::<u64>()
+    );
+    assert!(stats.sizes.regenerable >= 64 * 1024);
+}
+
+#[test]
+fn leaves_directories_without_a_marker_alone() {
+    let root = tempdir().expect("tempdir");
+    let repo = git_repo(&root.path().join("notes"));
+    write_file(&repo.join(".gitignore"), "target/\n");
+    write_file(&repo.join("target/scratch.txt"), "not build output\n");
+    commit_all(&repo, NOW - 200 * DAY);
+
+    assert!(scan_repo(&repo).expect("scan").artifacts.is_empty());
+}
+
+#[test]
+fn leaves_directories_git_does_not_ignore_alone() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    write_file(&repo.join(".gitignore"), "");
+
+    assert!(scan_repo(&repo).expect("scan").artifacts.is_empty());
+}
+
+#[test]
+fn leaves_directories_that_hold_tracked_files_alone() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    write_file(&repo.join("target/keep.txt"), "committed on purpose\n");
+    git(&repo, &["add", "--force", "target/keep.txt"]);
+
+    assert!(scan_repo(&repo).expect("scan").artifacts.is_empty());
+}
+
+#[test]
+fn never_follows_a_symlinked_artifact_directory() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    let elsewhere = root.path().join("elsewhere");
+    write_file(&elsewhere.join("precious.txt"), "outside the repository\n");
+    std::fs::remove_dir_all(repo.join("target")).expect("remove target");
+    symlink_dir(&elsewhere, &repo.join("target"));
+
+    assert!(scan_repo(&repo).expect("scan").artifacts.is_empty());
+}
+
+#[test]
+fn activity_is_the_later_of_the_commit_and_the_newest_tracked_file() {
+    let root = tempdir().expect("tempdir");
+    let committed = NOW - 200 * DAY;
+    let repo = rust_project(&root.path().join("app"), committed);
+
+    let at_rest = scan_repo(&repo).expect("scan");
+    set_mtime(&repo.join("src/main.rs"), NOW - 3 * DAY);
+    let edited = scan_repo(&repo).expect("scan");
+
+    assert_eq!(at_rest.last_activity, Some(committed));
+    assert_eq!(edited.last_commit, Some(committed));
+    assert_eq!(edited.last_activity, Some(NOW - 3 * DAY));
+}
+
+#[test]
+fn reports_history_and_local_only_work() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    write_file(&repo.join("scratch.txt"), "uncommitted\n");
+
+    let stats = scan_repo(&repo).expect("scan");
+
+    assert_eq!((stats.commits, stats.branches), (1, 1));
+    assert_eq!(stats.uncommitted_files, 1);
+    assert!(stats.unpushed, "a commit no remote has seen is unpushed");
+}
+
+#[test]
+fn counts_code_without_build_output() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    write_file(
+        &repo.join("target/debug/generated.rs"),
+        "fn generated() {}\nfn more() {}\n",
+    );
+
+    let stats = scan_repo(&repo).expect("scan");
+
+    let rust = stats
+        .languages
+        .iter()
+        .find(|language| language.name == "Rust")
+        .expect("Rust");
+    assert_eq!((rust.files, rust.lines), (1, 3));
+    assert_eq!(
+        stats.lines(),
+        stats
+            .languages
+            .iter()
+            .map(|language| language.lines)
+            .sum::<u64>()
+    );
+}
+
+#[test]
+fn plans_the_sweep_of_a_stale_repository_and_keeps_uncommitted_work() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("old"), NOW - 200 * DAY);
+    write_file(&repo.join("draft.txt"), "uncommitted\n");
+    set_mtime(&repo.join("draft.txt"), NOW - 200 * DAY);
+    let stats = scan_repo(&repo).expect("scan");
+
+    let plan = plan_sweep(&[stats], &PlanConfig::default(), NOW);
+
+    assert!(plan.skipped.is_empty());
+    let [item] = plan.items.as_slice() else {
+        panic!("one repository is planned")
+    };
+    assert_eq!(item.path, repo);
+    assert_eq!(item.kept_uncommitted_files, 1);
+    assert_eq!(plan.reclaimable_bytes(), item.bytes);
+}
+
+#[test]
+fn skips_repositories_that_must_not_be_touched() {
+    let root = tempdir().expect("tempdir");
+    let active = rust_project(&root.path().join("active"), NOW - 5 * DAY);
+    let pinned = rust_project(&root.path().join("pinned"), NOW - 200 * DAY);
+    let building = rust_project(&root.path().join("building"), NOW - 200 * DAY);
+    set_mtime(&building.join("target/debug/demo"), NOW - 60);
+    let repos: Vec<_> = [&active, &pinned, &building]
+        .iter()
+        .map(|path| scan_repo(path).expect("scan"))
+        .collect();
+    let config = PlanConfig {
+        pinned: HashSet::from([pinned.clone()]),
+        ..PlanConfig::default()
+    };
+
+    let plan = plan_sweep(&repos, &config, NOW);
+
+    assert!(plan.items.is_empty());
+    let reasons: Vec<_> = plan
+        .skipped
+        .iter()
+        .map(|skipped| (skipped.path.clone(), skipped.reason))
+        .collect();
+    assert_eq!(reasons.len(), 3);
+    assert!(reasons.contains(&(active, SkipReason::Active)));
+    assert!(reasons.contains(&(pinned, SkipReason::Pinned)));
+    assert!(reasons.contains(&(building, SkipReason::Building)));
+}
+
+#[test]
+fn a_repository_without_artifacts_has_nothing_to_plan() {
+    let root = tempdir().expect("tempdir");
+    let repo = git_repo(&root.path().join("docs"));
+    write_file(&repo.join("README.md"), "# docs\n");
+    commit_all(&repo, NOW - 300 * DAY);
+    age_files(&repo, NOW - 300 * DAY);
+
+    let plan = plan_sweep(
+        &[scan_repo(&repo).expect("scan")],
+        &PlanConfig::default(),
+        NOW,
+    );
+
+    assert!(plan.items.is_empty() && plan.skipped.is_empty());
+}
+
+#[test]
+fn a_repository_leaves_the_repositories_inside_it_to_themselves() {
+    let root = tempdir().expect("tempdir");
+    let parent = git_repo(&root.path().join("workspace"));
+    write_file(&parent.join(".gitignore"), "child/\n");
+    commit_all(&parent, NOW - 300 * DAY);
+    let child = rust_project(&parent.join("child"), NOW - 200 * DAY);
+
+    let parent_stats = scan_repo(&parent).expect("scan parent");
+    let child_stats = scan_repo(&child).expect("scan child");
+
+    assert!(
+        parent_stats.artifacts.is_empty(),
+        "the child's target/ belongs to the child"
+    );
+    assert_eq!(
+        parent_stats.sizes.total(),
+        parent_stats.sizes.git + parent_stats.sizes.source + parent_stats.sizes.other
+    );
+    assert!(
+        parent_stats.sizes.other < child_stats.sizes.total(),
+        "the child's files are not the parent's"
+    );
+    assert_eq!(parent_stats.files, 0);
+    assert_eq!(artifact_paths(&child_stats), [PathBuf::from("target")]);
+}
+
+#[test]
+fn a_repository_without_any_commit_is_never_swept() {
+    let root = tempdir().expect("tempdir");
+    let repo = git_repo(&root.path().join("fresh"));
+    write_file(&repo.join("Cargo.toml"), "[package]\nname = \"fresh\"\n");
+    write_file(&repo.join(".gitignore"), "target/\n");
+    write_file(&repo.join("target/debug/fresh"), "build output\n");
+    age_files(&repo, NOW - 400 * DAY);
+
+    let plan = plan_sweep(
+        &[scan_repo(&repo).expect("scan")],
+        &PlanConfig::default(),
+        NOW,
+    );
+
+    assert!(plan.items.is_empty());
+    assert_eq!(
+        plan.skipped
+            .iter()
+            .map(|skipped| skipped.reason)
+            .collect::<Vec<_>>(),
+        [SkipReason::Active]
+    );
+}

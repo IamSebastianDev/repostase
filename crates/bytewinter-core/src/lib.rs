@@ -3,4 +3,10 @@
 //! The core is a library so each domain can be exercised without a GUI.
 //! Domains live in their own modules, one concern per file.
 
+pub mod clock;
+pub mod code;
+pub mod git;
 pub mod scanner;
+pub mod size;
+pub mod store;
+pub mod sweep;
