@@ -16,7 +16,7 @@ type LargestListProps = {
 /** The repositories with the most build output, each leading to its details. */
 export const LargestList = ({ repos, roots, onOpen }: LargestListProps) => html`
   <section class="flex flex-col gap-2">
-    <h3>Most build output</h3>
+    <h3>Largest build output</h3>
     <ul class="m-0 list-none p-0">
       ${repos
         .filter((repo) => repo.sizes.regenerable > 0)

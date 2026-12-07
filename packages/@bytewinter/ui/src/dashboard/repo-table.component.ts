@@ -52,11 +52,11 @@ export const RepoTable = ({ repos, ...row }: RepoTableProps) => html`
       <tr>
         <th>Name</th>
         <th>State</th>
-        <th>Kind</th>
+        <th>Type</th>
         <th class="number">Lines</th>
         <th>Last activity</th>
         <th class="number">Build output</th>
-        <th class="number">On disk</th>
+        <th class="number">Size</th>
         <th></th>
       </tr>
     </thead>

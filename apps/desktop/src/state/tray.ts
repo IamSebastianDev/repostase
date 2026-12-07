@@ -31,7 +31,7 @@ const togglePause = async () => {
 const say = (status: string | null, busy: boolean) => view.update((current) => ({ ...current, status, busy }));
 
 const sweepNow = async () => {
-  say('Sweeping… a notification will tell you when it is done.', true);
+  say('Sweeping…', true);
 
   const status = await invoke('sweep_now').then(
     () => null,

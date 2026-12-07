@@ -55,11 +55,11 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
     <div class="px-4 pt-2">
       <div class="text-muted text-xs">Reclaimable</div>
       <div class="text-accent text-3xl font-semibold tabular-nums" data-part="amount">${amount}</div>
-      <div class="text-muted">across ${summary.stale} stale ${summary.stale === 1 ? 'repository' : 'repositories'}</div>
+      <div class="text-muted">in ${summary.stale} stale ${summary.stale === 1 ? 'repository' : 'repositories'}</div>
       ${
         summary.inUse > 0
           ? html`<div class="text-muted text-xs" data-part="in-use">
-              ${formatBytes(summary.inUse)} more in active ones, yours to pick in Review
+              ${formatBytes(summary.inUse)} more in active repositories
             </div>`
           : null
       }
@@ -83,7 +83,7 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
     </dl>
 
     <div class="px-4 pt-2.5">
-      <div class="text-muted text-xs">Largest reclaimable</div>
+      <div class="text-muted text-xs">Largest</div>
       <ul class="m-0 list-none p-0">
         ${candidates.slice(0, shown).map((repo) => Largest(repo, overview.roots, now))}
       </ul>
@@ -102,11 +102,7 @@ export const TrayPopover = (props: TrayPopoverProps) => {
         <button type="button" class="link" data-quiet data-part="settings" ${on('click', onSettings)}>Settings</button>
       </header>
       <div class="min-h-0 flex-1 overflow-hidden">
-        ${
-          overview
-            ? Figures({ ...props, overview })
-            : html`<p class="text-muted px-4">Nothing scanned yet. Open the dashboard to begin.</p>`
-        }
+        ${overview ? Figures({ ...props, overview }) : html`<p class="text-muted px-4">No scan yet.</p>`}
       </div>
       <p class="text-muted m-0 px-4 py-1 text-xs">${status ?? ''}</p>
       <footer class="border-line flex items-center justify-between border-t p-2">

@@ -30,7 +30,7 @@ export const JobStatus = ({ title, progress, stopLabel, onStop }: JobStatusProps
         value="${derived(progress, (current) => current?.done ?? 0)}"
       ></progress>
       <p class="text-muted m-0 truncate font-mono text-xs">
-        ${derived(progress, (current) => current?.path ?? 'Looking for repositories…')}
+        ${derived(progress, (current) => current?.path ?? 'Finding repositories…')}
       </p>
       <button type="button" class="button justify-self-end" ${on('click', onStop)}>${stopLabel}</button>
     `,

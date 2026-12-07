@@ -64,7 +64,7 @@ fn print_active(active: &[PlanItem]) {
 
     let bytes = active.iter().map(|item| item.bytes).sum();
 
-    println!("\nActive, left alone: {} in {} repositories", format_bytes(bytes), active.len());
+    println!("\nActive (not swept): {} in {} repositories", format_bytes(bytes), active.len());
 }
 
 /// Prints how many repositories were skipped, per reason.

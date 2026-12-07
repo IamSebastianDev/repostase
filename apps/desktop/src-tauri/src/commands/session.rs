@@ -21,7 +21,7 @@ impl Session {
     pub fn start_job(&self) -> Result<MutexGuard<'_, ()>> {
         // Two windows can ask for work. Scanning, sweeping and rebuilding at once
         // would get in each other's way, and share one cancel switch.
-        let guard = self.running.try_lock().map_err(|_| anyhow!("another job is still running"))?;
+        let guard = self.running.try_lock().map_err(|_| anyhow!("another task is running"))?;
         self.cancel.store(false, Ordering::SeqCst);
 
         Ok(guard)

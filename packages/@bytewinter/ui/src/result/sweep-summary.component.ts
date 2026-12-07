@@ -22,7 +22,7 @@ export const SweepSummary = ({ result: { removed, refused }, onDone }: SweepSumm
           ? html`<ul
               class="text-warning m-0 max-h-60 list-none overflow-auto overscroll-none p-0 font-mono text-xs break-all"
             >
-              ${refused.map(({ path, reason }) => html`<li>Left in place ${path}: ${reason}</li>`)}
+              ${refused.map(({ path, reason }) => html`<li>Not removed: ${path} (${reason})</li>`)}
             </ul>`
           : null
       }

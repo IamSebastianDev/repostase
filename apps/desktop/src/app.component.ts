@@ -37,7 +37,7 @@ const views: Views = {
   scanning: () => JobStatus({ title: 'Scanning', progress, stopLabel: 'Cancel', onStop: stop }),
   review: ({ review: dryRun, checkActive }) =>
     SweepReview({ ...dryRun, checkActive, onCancel: back, onConfirm: sweep }),
-  sweeping: () => JobStatus({ title: 'Sweeping', progress, stopLabel: 'Stop after this repository', onStop: stop }),
+  sweeping: () => JobStatus({ title: 'Sweeping', progress, stopLabel: 'Stop after current', onStop: stop }),
   restoring: ({ repo }) => RestoreLog({ ...restoreJob, repo, onStop: stop, onDone: back }),
   done: ({ result }) => SweepSummary({ result, onDone: back }),
 };

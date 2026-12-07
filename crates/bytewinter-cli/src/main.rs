@@ -15,7 +15,7 @@ use commands::PlanArgs;
 // clap builds the argument parser and the `--help` text from these two types. The
 // `///` comments on the variants and fields are what users read there.
 #[derive(Parser)]
-#[command(name = "bytewinter", version, about = "Reclaim space from quiet repositories")]
+#[command(name = "bytewinter", version, about = "Delete build output of inactive repositories")]
 struct Cli {
     #[command(subcommand)]
     command: Command,

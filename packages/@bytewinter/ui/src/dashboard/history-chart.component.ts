@@ -51,17 +51,15 @@ export const HistoryChart = ({ history, sweeps, reclaimed }: HistoryChartProps) 
   <section class="history-chart">
     <header class="flex flex-wrap items-baseline justify-between gap-3">
       <h3 class="m-0">Disk usage over time</h3>
-      <span class="text-muted text-xs">Daily scans · total size</span>
+      <span class="text-muted text-xs">Total size</span>
     </header>
     ${
       history.length > 1
         ? Plot({ history, sweeps })
-        : html`<p class="text-muted m-0 flex-1 text-sm">
-            The line appears once there are scans on two different days.
-          </p>`
+        : html`<p class="text-muted m-0 flex-1 text-sm">Needs scans from at least two days.</p>`
     }
     <p class="text-muted m-0 text-xs" data-part="reclaimed">
-      Reclaimed to date: <span class="text-ink tabular-nums">${formatBytes(reclaimed)}</span> over ${sweeps.length}
+      Freed so far: <span class="text-ink tabular-nums">${formatBytes(reclaimed)}</span> in ${sweeps.length}
       ${sweeps.length === 1 ? 'sweep' : 'sweeps'}
     </p>
   </section>

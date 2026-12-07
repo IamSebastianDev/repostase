@@ -66,7 +66,7 @@ export const Rail = ({ repos, away, onSettings, onBrowse }: RailProps) => {
 
   return html`
     <nav class="rail" data-open="${open}">
-      <button type="button" data-part="toggle-rail" title="Expand or collapse" ${toggle}>${Icon('toggle')}</button>
+      <button type="button" data-part="toggle-rail" title="Toggle sidebar" ${toggle}>${Icon('toggle')}</button>
       <input
         type="search"
         placeholder="Search repositories"

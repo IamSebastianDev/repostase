@@ -17,7 +17,7 @@ pub fn sweep(args: PlanArgs, confirmed: bool) -> Result<()> {
 
     // Deleting is never the default. Without `--yes` this is only a dry run.
     if !confirmed {
-        println!("\nNothing was deleted. Run again with --yes to remove the folders above, permanently.");
+        println!("\nDry run. Add --yes to delete these folders permanently.");
         return Ok(());
     }
 

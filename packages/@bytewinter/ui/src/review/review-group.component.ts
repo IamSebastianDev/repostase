@@ -13,8 +13,8 @@ type ReviewGroupProps = {
 };
 
 const notes: Record<ReviewGroupProps['kind'], string> = {
-  stale: 'Untouched for a while. A scheduled sweep takes these.',
-  active: 'Recently worked on. Never swept by itself; check what you want gone.',
+  stale: 'Included in scheduled sweeps.',
+  active: 'Recently used. Not included in scheduled sweeps.',
 };
 
 // The boxes are the state, so selecting all is just checking each of them.
@@ -35,7 +35,7 @@ export const ReviewGroup = ({ kind, repos, roots, now, checked, onSetAll }: Revi
         <button type="button" class="select" data-part="none" ${setAll(false, onSetAll)}>Select none</button>
       </span>
     </div>
-    ${repos.length === 0 ? html`<p class="text-muted text-sm">Nothing to sweep here.</p>` : null}
+    ${repos.length === 0 ? html`<p class="text-muted text-sm">Nothing to sweep.</p>` : null}
     ${repos.toSorted((a, b) => b.bytes - a.bytes).map((repo) => ReviewRow({ repo, roots, now, checked }))}
   </div>
 `;

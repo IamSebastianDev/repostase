@@ -6,7 +6,7 @@ import type { DetailArtifact } from './repo-detail.js';
 
 const parts: readonly { readonly key: keyof Sizes; readonly label: string; readonly color: string }[] = [
   { key: 'regenerable', label: 'Build output', color: 'bg-accent' },
-  { key: 'other', label: 'Other, kept', color: 'bg-kept' },
+  { key: 'other', label: 'Other ignored', color: 'bg-kept' },
   { key: 'git', label: 'Git', color: 'bg-history' },
   { key: 'source', label: 'Source', color: 'bg-source' },
 ];

@@ -8,7 +8,7 @@ type Part = { readonly key: 'sweepable' | 'inUse' | 'kept' | 'git' | 'source'; l
 const parts: readonly Part[] = [
   { key: 'sweepable', label: 'Stale output', color: 'bg-accent' },
   { key: 'inUse', label: 'Active output', color: 'bg-accent-dim' },
-  { key: 'kept', label: 'Other, kept', color: 'bg-kept' },
+  { key: 'kept', label: 'Other ignored', color: 'bg-kept' },
   { key: 'git', label: 'Git', color: 'bg-history' },
   { key: 'source', label: 'Source', color: 'bg-source' },
 ];

@@ -38,7 +38,7 @@ const text = (selector: string) => document.querySelector(selector)!.textContent
 test('what is offered for sweeping counts only the build output of stale repositories', () => {
   show();
 
-  expect(text('[data-part="review"]')).toContain('3.0 GB ready to sweep');
+  expect(text('[data-part="review"]')).toContain('3.0 GB reclaimable');
   expect(text('[data-part="sweep-all"]')).toBe('Sweep 3.0 GB…');
 });
 
@@ -96,7 +96,7 @@ test('the list can be narrowed by state and by name', async () => {
 test('the sweeps so far are added up and marked in the history', () => {
   show();
 
-  expect(text('[data-part="reclaimed"]')).toBe('Reclaimed to date: 12.0 GB over 1 sweep');
+  expect(text('[data-part="reclaimed"]')).toBe('Freed so far: 12.0 GB in 1 sweep');
   expect(document.body.textContent).toContain('Sweep −12.0 GB');
 });
 

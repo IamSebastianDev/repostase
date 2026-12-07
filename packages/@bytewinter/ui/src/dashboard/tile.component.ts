@@ -10,7 +10,7 @@ type TileProps = {
   readonly onClick: () => void;
 };
 
-/** A card that says one thing and leads to it. */
+/** A clickable card with an icon, a figure and a line about it. */
 export const Tile = ({ icon, title, text, part, onClick }: TileProps) => html`
   <button type="button" class="tile" data-part="${part}" ${on('click', onClick)}>
     <span class="well">${Icon(icon, 'size-8')}</span>

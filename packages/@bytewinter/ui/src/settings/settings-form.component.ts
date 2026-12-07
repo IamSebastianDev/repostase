@@ -63,28 +63,27 @@ export const SettingsForm = (props: SettingsFormProps) => {
           <label class="field">
             <span>
               Stale after
-              <small>Days without activity until a repository counts as stale.</small>
+              <small>Days without activity</small>
             </span>
             <input type="number" name="staleAfterDays" min="1" required value="${settings.staleAfterDays}" />
           </label>
           <label class="field">
             <span>
               Scan every
-              <small>Hours between scheduled scans.</small>
+              <small>Hours</small>
             </span>
             <input type="number" name="scanEveryHours" min="1" required value="${settings.scanEveryHours}" />
           </label>
           <fieldset>
-            <legend>When a scheduled scan finds stale build output</legend>
+            <legend>After a scheduled scan</legend>
             <label class="check">
               <input type="radio" name="mode" value="review" ${checkedWhen(settings.mode === 'review')} />
-              Tell me, and wait for my review
+              Notify me
             </label>
             <label class="check">
               <input type="radio" name="mode" value="automatic" ${checkedWhen(settings.mode === 'automatic')} />
-              Delete it without asking, permanently
+              Sweep stale repositories (deletes permanently)
             </label>
-            <small>Active repositories are never swept by the schedule.</small>
           </fieldset>
           <label class="check">
             <input type="checkbox" name="paused" checked="${settings.paused}" />
@@ -92,7 +91,7 @@ export const SettingsForm = (props: SettingsFormProps) => {
           </label>
           <label class="check">
             <input type="checkbox" name="autostart" checked="${autostart}" />
-            Start at login, in the menu bar
+            Open at login
           </label>
         </div>
       </section>
@@ -101,7 +100,7 @@ export const SettingsForm = (props: SettingsFormProps) => {
         <h3>Pinned</h3>
         <div>
           <ul class="pins">
-            ${pins.length === 0 ? html`<li class="text-muted">None. Pin one from the dashboard.</li>` : null}
+            ${pins.length === 0 ? html`<li class="text-muted">No pinned repositories.</li>` : null}
             ${pins.map(
               (repo) =>
                 html`<li>
@@ -110,7 +109,7 @@ export const SettingsForm = (props: SettingsFormProps) => {
                 </li>`,
             )}
           </ul>
-          <small>Never swept, not even by hand.</small>
+          <small>Pinned repositories are never swept.</small>
         </div>
       </section>
 

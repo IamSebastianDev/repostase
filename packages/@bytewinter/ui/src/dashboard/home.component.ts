@@ -23,7 +23,7 @@ type HomeProps = {
 
 const plural = (count: number, one: string, many: string) => `${formatCount(count)} ${count === 1 ? one : many}`;
 
-/** The start screen: what there is, what can go, and where to look next. */
+/** The start screen with the totals over all repositories. */
 export const Home = ({ overview, summary, now, onRescan, onReview, onOpen }: HomeProps) => {
   const { repos, roots, languages, staleAfterDays } = overview;
   const stale = plural(summary.stale, 'repository', 'repositories');
@@ -32,29 +32,29 @@ export const Home = ({ overview, summary, now, onRescan, onReview, onOpen }: Hom
     {
       part: 'review',
       icon: 'swept' as const,
-      title: `${formatBytes(summary.sweepable)} ready to sweep`,
-      text: `Build output of ${stale} untouched for ${staleAfterDays} days. Review before anything goes.`,
+      title: `${formatBytes(summary.sweepable)} reclaimable`,
+      text: `Build output in ${stale} idle for ${staleAfterDays}+ days.`,
       onClick: onReview,
     },
     {
       part: 'in-use',
       icon: 'active' as const,
       title: `${formatBytes(summary.inUse)} in active repositories`,
-      text: 'Never swept by itself. Look through them and pick what can go.',
+      text: 'Not swept automatically.',
       onClick: () => section.set(summary.inUse > 0 ? 'active' : 'all'),
     },
     {
       part: 'repositories',
       icon: 'all' as const,
       title: plural(repos.length, 'repository', 'repositories'),
-      text: `${formatBytes(summary.total)} on disk. Search, sort out and open each one.`,
+      text: `${formatBytes(summary.total)} on disk.`,
       onClick: () => section.set('all'),
     },
     {
       part: 'code',
       icon: 'lines' as const,
       title: `${formatCount(summary.lines)} lines of code`,
-      text: `${code}. Open a repository for its own figures.`,
+      text: `${code}.`,
       onClick: () => section.set('all'),
     },
   ];

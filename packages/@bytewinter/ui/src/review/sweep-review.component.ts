@@ -25,7 +25,7 @@ type SweepReviewProps = {
 const totalBytes = (repos: readonly PlannedRepo[]) => repos.reduce((sum, repo) => sum + repo.bytes, 0);
 const countRepos = (count: number) => `${count} ${count === 1 ? 'repository' : 'repositories'}`;
 
-/** The dry run, shown in full before anything is deleted. */
+/** The dry run of a sweep, with every folder it would delete. */
 export const SweepReview = (props: SweepReviewProps) => {
   const { plan, roots, now, failures, checkActive = false, onCancel, onConfirm } = props;
   const all = [...plan.items, ...plan.active];
@@ -60,15 +60,12 @@ export const SweepReview = (props: SweepReviewProps) => {
     <section class="sweep-review" ${changed}>
       <header class="border-line border-b px-4 pt-3 pb-3">
         <h2 class="m-0 text-base font-semibold">Review sweep</h2>
-        <p class="text-muted mt-1 mb-0 text-sm">
-          Nothing is deleted until you confirm. Only build output goes, permanently.
-        </p>
+        <p class="text-muted mt-1 mb-0 text-sm">Selected folders are deleted permanently.</p>
         <details class="text-muted mt-1 text-sm">
-          <summary>What always stays?</summary>
+          <summary>What is never deleted?</summary>
           <p class="text-ink-soft mt-2 mb-0">
-            Tracked files, uncommitted changes and ignored files the app does not recognise (like
-            <span class="font-mono">.env</span>). Each folder is matched to a manifest, such as
-            <span class="font-mono">target/</span> next to a <span class="font-mono">Cargo.toml</span>.
+            Tracked files, uncommitted changes, and ignored files that are not on the allowlist, such as
+            <span class="font-mono">.env</span>.
           </p>
         </details>
         <div class="segmented tabs mt-3 w-fit">
