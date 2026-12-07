@@ -1,10 +1,12 @@
 mod fixtures;
 
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use bytewinter_core::job::Job;
-use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, RebuildStep, StepStatus};
+use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, RebuildStep, StepRun, StepStatus};
 use bytewinter_core::rebuild::{rebuild_repo, rebuild_steps, run_step};
 use bytewinter_core::scanner::scan_repo;
 use bytewinter_core::store::{Store, open_store, pending_manifest, restore_times};
@@ -34,7 +36,7 @@ fn swept_project() -> (TempDir, PathBuf, Store) {
 fn restore(store: &Store, repo: &Path) -> anyhow::Result<RebuildStatus> {
     let cancel = AtomicBool::new(false);
 
-    rebuild_repo(store, &RebuildRequest { repo, cancel: &cancel, now: NOW }, &mut |_| {})
+    rebuild_repo(store, &RebuildRequest { repo, cancel: &cancel, search_path: None, now: NOW }, &mut |_| {})
 }
 
 fn artifact(path: &str, ecosystem: &'static str) -> Artifact {
@@ -76,7 +78,8 @@ fn cancelling_stops_a_running_command() {
     let mut output = Vec::new();
 
     // Cancel as soon as the command reports that it is running.
-    let status = run_step(folder.path(), &step, &cancel, &mut |line| {
+    let run = StepRun { repo: folder.path(), cancel: &cancel, search_path: None };
+    let status = run_step(&run, &step, &mut |line| {
         output.push(line.to_owned());
         cancel.store(true, Ordering::SeqCst);
     });
@@ -106,4 +109,24 @@ fn restore_builds_the_cargo_profiles_that_were_there() {
     let steps = rebuild_steps(repo.path(), &[artifact("target", "Rust")], &ALLOWLIST);
 
     assert_eq!(steps, [RebuildStep::new(Path::new(""), "cargo", &["build", "--release"])]);
+}
+
+#[test]
+fn build_tools_are_found_on_the_given_search_path() {
+    // An app started from Finder does not inherit the user's `PATH`, so restore
+    // has to be able to bring its own.
+    let folder = tempdir().expect("tempdir");
+    let tool = folder.path().join("tools/bytewinter-test-tool");
+    write_file(&tool, "#!/bin/sh\necho found\n");
+    fs::set_permissions(&tool, Permissions::from_mode(0o755)).expect("make executable");
+    let step = RebuildStep::new(Path::new(""), "bytewinter-test-tool", &[]);
+    let search_path = folder.path().join("tools").display().to_string();
+    let cancel = AtomicBool::new(false);
+    let mut output = Vec::new();
+
+    let run = StepRun { repo: folder.path(), cancel: &cancel, search_path: Some(&search_path) };
+    let status = run_step(&run, &step, &mut |line| output.push(line.to_owned()));
+
+    assert_eq!(status.expect("run"), StepStatus::Succeeded);
+    assert_eq!(output, ["found"]);
 }

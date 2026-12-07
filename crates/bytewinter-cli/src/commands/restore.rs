@@ -22,7 +22,8 @@ pub fn restore(repo: PathBuf, db: Option<PathBuf>) -> Result<()> {
 
     // Rebuilds can be slow, so the elapsed time is part of the report.
     let started = Instant::now();
-    let request = RebuildRequest { repo: &repo, cancel: &cancel, now: unix_now() };
+    // A terminal already has the user's `PATH`, so nothing needs replacing.
+    let request = RebuildRequest { repo: &repo, cancel: &cancel, search_path: None, now: unix_now() };
     let status = rebuild_repo(&store, &request, &mut |line| println!("{line}"))?;
     let seconds = started.elapsed().as_secs();
 

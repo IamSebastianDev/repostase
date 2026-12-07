@@ -10,6 +10,7 @@ use crate::scanner::{ScanReport, resolve_paths, scan_roots};
 use crate::store::{open_store, restore_times};
 
 /// What to plan a sweep from.
+#[derive(Clone, Copy)]
 pub struct PrepareRequest<'a> {
     pub roots: &'a [PathBuf],
     pub store_path: &'a Path,

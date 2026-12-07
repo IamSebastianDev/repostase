@@ -21,15 +21,19 @@ pub enum StepStatus {
     Cancelled,
 }
 
+/// Where and how a step runs.
+pub struct StepRun<'a> {
+    pub repo: &'a Path,
+    /// Set to stop the step.
+    pub cancel: &'a AtomicBool,
+    /// Replaces `PATH` when looking for the build tools.
+    pub search_path: Option<&'a str>,
+}
+
 /// Runs one step, handing each line of output to `on_output` until it finishes or
-/// `cancel` is set.
-pub fn run_step(
-    repo: &Path,
-    step: &RebuildStep,
-    cancel: &AtomicBool,
-    on_output: &mut dyn FnMut(&str),
-) -> Result<StepStatus> {
-    let mut child = spawn(repo, step)?;
+/// is cancelled.
+pub fn run_step(run: &StepRun, step: &RebuildStep, on_output: &mut dyn FnMut(&str)) -> Result<StepStatus> {
+    let mut child = spawn(run, step)?;
 
     // Stdout and stderr are read on their own threads into one channel. Reading
     // them one after the other would stall a command that fills the second pipe.
@@ -40,7 +44,7 @@ pub fn run_step(
     // The channel disconnects once both pipes are closed. Waiting with a timeout
     // lets us react to a cancel even while a compiler says nothing for minutes.
     loop {
-        if cancel.load(Ordering::SeqCst) {
+        if run.cancel.load(Ordering::SeqCst) {
             stop(&mut child)?;
             return Ok(StepStatus::Cancelled);
         }
@@ -61,10 +65,10 @@ pub fn run_step(
 }
 
 /// Starts the command of a step.
-fn spawn(repo: &Path, step: &RebuildStep) -> Result<Child> {
+fn spawn(run: &StepRun, step: &RebuildStep) -> Result<Child> {
     // A program given as a path (`.venv/bin/python`) is resolved against the step's
     // folder ourselves, since Rust leaves that case to the platform.
-    let directory = repo.join(&step.directory);
+    let directory = run.repo.join(&step.directory);
     let program = if step.program.contains('/') { directory.join(&step.program) } else { step.program.clone().into() };
 
     // Its own process group, so cancelling reaches the whole tree (cargo starts
@@ -72,6 +76,11 @@ fn spawn(repo: &Path, step: &RebuildStep) -> Result<Child> {
     let mut command = Command::new(program);
     command.args(&step.args).current_dir(directory).process_group(0);
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+
+    // On Unix the program is looked up in the `PATH` given to the command.
+    if let Some(search_path) = run.search_path {
+        command.env("PATH", search_path);
+    }
 
     command.spawn().with_context(|| format!("start `{}`", step.program))
 }
