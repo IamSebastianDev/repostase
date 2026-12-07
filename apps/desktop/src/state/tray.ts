@@ -19,15 +19,6 @@ const refresh = async () => {
   view.update((current) => ({ ...current, overview, schedule, now: Math.floor(Date.now() / 1000) }));
 };
 
-const togglePause = async () => {
-  const { schedule } = view();
-  if (!schedule) return;
-
-  const settings = { ...schedule.settings, paused: !schedule.settings.paused };
-  await invoke('update_settings', { settings, autostart: null });
-  await refresh();
-};
-
 const say = (status: string | null, busy: boolean) => view.update((current) => ({ ...current, status, busy }));
 
 const sweepNow = async () => {
@@ -50,9 +41,7 @@ void refresh();
 export const trayPopover = {
   view: readonly(view),
   sweepNow: () => void sweepNow(),
-  togglePause: () => void togglePause(),
   review: () => void invoke('open_dashboard', { view: 'review' }),
   settings: () => void invoke('open_dashboard', { view: 'settings' }),
   open: () => void invoke('open_dashboard', { view: null }),
-  quit: () => void invoke('quit'),
 };

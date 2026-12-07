@@ -22,7 +22,7 @@ const schedule = {
 const show = () => {
   const { promise: swept, resolve } = Promise.withResolvers<void>();
   const props = { overview, now: overview.scannedAt, schedule, status: null, busy: false, onSweepNow: () => resolve() };
-  const others = { onReview: nothing, onOpen: nothing, onSettings: nothing, onTogglePause: nothing, onQuit: nothing };
+  const others = { onReview: nothing, onOpen: nothing, onSettings: nothing };
   mount(() => TrayPopover({ ...props, ...others }), { to: document.body });
 
   return swept.then(() => 'swept');
@@ -34,8 +34,7 @@ test('only stale repositories count towards what can be reclaimed', () => {
   void show();
 
   expect(part('amount').textContent).toBe('3.0 GB');
-  expect(document.body.textContent).toContain('atlas');
-  expect(document.body.textContent).not.toContain('current');
+  expect(part('in-use').textContent).toContain('800.0 MB');
 });
 
 test('one click does not delete anything, the second one does', async () => {

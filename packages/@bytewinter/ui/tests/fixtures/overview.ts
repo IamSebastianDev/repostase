@@ -16,7 +16,6 @@ export const overview: Overview = {
   staleAfterDays: 90,
   repos: [repo('atlas', 'stale', 3_000_000_000), repo('current', 'active', 800_000_000), repo('ember', 'swept', 0)],
   languages: [{ name: 'Rust', lines: 3_600 }],
-  reclaimedBytes: 12_000_000_000,
   unreadable: [],
   sweeps: [
     {

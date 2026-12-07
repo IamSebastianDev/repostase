@@ -82,11 +82,11 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 - Default: scan daily, sweep stale repos after the scan.
 - **First-run default is "review first":** the scheduled run produces a plan and a notification ("41.8 GB ready to reclaim") and waits. The user can switch to automatic sweeping in settings.
 - Automatic sweeps send a macOS notification summarising what was freed.
-- Pause/resume from the tray.
+- Pause/resume in the settings.
 
 ## 8. UI (see mockups)
 
-1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
+1. **Tray popover:** reclaimable total, Sweep now / Review, next run, Dashboard, Settings. The menu of the icon has Open dashboard and Quit.
 2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys), light and dark following the system, in cold blue-greys after Nord.
    - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, History, Settings.
    - Overview, shown first: scan folders and time, Rescan, the sweep button, and ring charts of disk space (stale build output, active build output, other ignored, `.git`, source), repository states, build output by repository and languages by LOC, each with a legend that leads on.

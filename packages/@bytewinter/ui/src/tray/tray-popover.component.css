@@ -3,15 +3,7 @@
 .tray-popover {
   @apply bg-canvas border-line-strong flex h-dvh flex-col overflow-hidden rounded-lg border select-none;
 
-  & .largest {
-    @apply flex h-9 items-center justify-between gap-3;
-  }
-
   & .link {
-    @apply text-ink hover:bg-selection h-7 rounded-md border-0 bg-transparent px-2 text-sm;
-  }
-
-  & .link[data-quiet] {
-    @apply text-muted hover:text-ink;
+    @apply text-muted hover:bg-selection hover:text-ink h-7 rounded-md border-0 bg-transparent px-2 text-sm;
   }
 }

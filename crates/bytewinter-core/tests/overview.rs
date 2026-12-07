@@ -57,9 +57,8 @@ fn the_dashboard_follows_what_a_sweep_changed() {
     assert!(!after.languages.is_empty());
 
     // What the sweep freed is counted, and the kinds of build output are named.
-    assert_eq!(before.reclaimed_bytes, 0);
-    assert!(after.reclaimed_bytes > 0);
-    assert_eq!(after.sweeps.iter().map(|sweep| sweep.bytes).sum::<u64>(), after.reclaimed_bytes);
+    assert!(before.sweeps.is_empty());
+    assert!(after.sweeps[0].bytes > 0);
     let removed: Vec<_> = after.sweeps[0].folders.iter().map(|folder| (&folder.repo, folder.path.as_path())).collect();
     assert_eq!(removed, [(&old, Path::new("target"))]);
     let kinds: Vec<_> = before.repos.iter().map(|repo| repo.stats.ecosystems.join(",")).collect();

@@ -25,8 +25,6 @@ pub struct Overview {
     pub stale_after_days: i64,
     pub repos: Vec<OverviewRepo>,
     pub languages: Vec<StoredLanguage>,
-    /// Bytes freed by every sweep so far.
-    pub reclaimed_bytes: u64,
     /// Every sweep that removed something, oldest first.
     pub sweeps: Vec<SweepTotal>,
     /// Folders the last scan was not allowed to read.
@@ -55,8 +53,7 @@ pub fn load_overview(store: &Store, now: i64) -> Result<Option<Overview>> {
     let (scanned_at, languages, unreadable) = (scan.scanned_at, scan.languages, scan.unreadable);
 
     let sweeps = sweep_history(store)?;
-    let reclaimed_bytes = sweeps.iter().map(|sweep| sweep.bytes).sum();
     let stale_after_days = config.stale_after_days;
 
-    Ok(Some(Overview { roots, scanned_at, stale_after_days, repos, languages, reclaimed_bytes, sweeps, unreadable }))
+    Ok(Some(Overview { roots, scanned_at, stale_after_days, repos, languages, sweeps, unreadable }))
 }

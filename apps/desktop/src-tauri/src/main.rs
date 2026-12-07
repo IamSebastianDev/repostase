@@ -37,7 +37,6 @@ fn main() -> tauri::Result<()> {
         restore,
         sweep_now,
         open_dashboard,
-        quit,
         get_settings,
         update_settings,
         pin_repo,

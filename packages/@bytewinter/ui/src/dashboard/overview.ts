@@ -49,8 +49,6 @@ export type Overview = {
   readonly repos: readonly OverviewRepo[];
   /** Most lines first. */
   readonly languages: readonly Language[];
-  /** Bytes freed by every sweep so far. */
-  readonly reclaimedBytes: number;
   readonly sweeps: readonly SweepTotal[];
   /** Folders the last scan was not allowed to read. */
   readonly unreadable: readonly string[];

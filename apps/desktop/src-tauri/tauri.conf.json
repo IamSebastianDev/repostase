@@ -23,8 +23,8 @@
       {
         "label": "tray",
         "title": "Bytewinter",
-        "width": 380,
-        "height": 640,
+        "width": 340,
+        "height": 240,
         "visible": false,
         "decorations": false,
         "transparent": true,
