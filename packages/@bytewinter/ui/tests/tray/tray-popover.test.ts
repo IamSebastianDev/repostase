@@ -13,6 +13,7 @@ const schedule = {
     mode: 'review' as const,
     paused: false,
     rules: { toggled: {}, custom: [] },
+    editor: '',
   },
   nextRun: overview.scannedAt + 3 * 60 * 60 + 12 * 60,
 };

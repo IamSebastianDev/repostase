@@ -30,6 +30,8 @@ fn main() -> tauri::Result<()> {
         add_root,
         remove_root,
         open_privacy_settings,
+        reveal_repo,
+        edit_repo,
         plan_sweep,
         run_sweep,
         restore,

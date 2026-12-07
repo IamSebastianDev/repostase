@@ -23,7 +23,17 @@ const detail: RepoDetail = {
 const show = (shown = detail) => {
   const [repo] = overview.repos;
   const { roots, scannedAt } = overview;
-  const props = { repo: repo!, detail: shown, roots, scannedAt, now: scannedAt, actions, onBack: nothing };
+  const props = {
+    repo: repo!,
+    detail: shown,
+    roots,
+    scannedAt,
+    now: scannedAt,
+    actions,
+    onBack: nothing,
+    onReveal: nothing,
+    onEdit: nothing,
+  };
   mount(() => RepoDetailView(props), { to: document.body });
 };
 

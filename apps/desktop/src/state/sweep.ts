@@ -62,7 +62,7 @@ const showHome = async (error: string | null = null) => {
 
 // Every failure leads home with its message, from where the user can simply try
 // again.
-const orHome = (job: () => Promise<void>) => () => job().catch((error: unknown) => showHome(String(error)));
+const orHome = (job: () => Promise<unknown>) => () => job().catch((error: unknown) => showHome(String(error)));
 
 // Scanning and planning are one command, so a plan is always based on what is on
 // disk right now.
@@ -190,5 +190,7 @@ export const sweepFlow = {
   sweep: (selected: string[]) => void sweep(selected),
   stop: () => void invoke('cancel_job'),
   grantAccess: () => void invoke('open_privacy_settings'),
+  reveal: (repo: string) => void orHome(() => invoke('reveal_repo', { repo }))(),
+  edit: (repo: string) => void orHome(() => invoke('edit_repo', { repo }))(),
   back: () => void back(),
 };

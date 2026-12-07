@@ -35,6 +35,7 @@ const read = (form: HTMLFormElement, current: Settings, ecosystems: readonly Rul
     scanEveryHours: Number(data.get('scanEveryHours')),
     mode: data.get('mode') as Settings['mode'],
     paused: data.has('paused'),
+    editor: String(data.get('editor')).trim(),
     rules: { toggled: { ...current.rules.toggled, ...toggled }, custom: parseRules(String(data.get('custom'))) },
   };
 
@@ -116,6 +117,19 @@ export const SettingsForm = (props: SettingsFormProps) => {
       </section>
 
       ${RulesSection({ choices: ecosystems, rules: settings.rules })}
+
+      <section>
+        <h3>Editor</h3>
+        <div>
+          <label class="field">
+            <span>
+              Application
+              <small>Leave empty to use an installed editor.</small>
+            </span>
+            <input type="text" name="editor" placeholder="Visual Studio Code" value="${settings.editor}" />
+          </label>
+        </div>
+      </section>
 
       <section>
         <h3>Pinned</h3>

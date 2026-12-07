@@ -21,11 +21,13 @@ type RepoDetailViewProps = {
   readonly now: number;
   readonly actions: RowActions;
   readonly onBack: () => void;
+  readonly onReveal: (repo: string) => void;
+  readonly onEdit: (repo: string) => void;
 };
 
 /** Everything known about one repository. */
 export const RepoDetailView = (props: RepoDetailViewProps) => {
-  const { repo, detail, roots, scannedAt, now, actions, onBack } = props;
+  const { repo, detail, roots, scannedAt, now, actions, onBack, onReveal, onEdit } = props;
 
   return html`
     <div class="repo-detail">
@@ -38,6 +40,12 @@ export const RepoDetailView = (props: RepoDetailViewProps) => {
             scanned ${formatSince(scannedAt, now)}
           </div>
         </div>
+        <button type="button" class="button" data-part="reveal" ${on('click', () => onReveal(repo.path))}>
+          Show in Finder
+        </button>
+        <button type="button" class="button" data-part="edit" ${on('click', () => onEdit(repo.path))}>
+          Open in editor
+        </button>
         ${RowAction({ repo, actions })}
       </header>
 

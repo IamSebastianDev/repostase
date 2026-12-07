@@ -8,7 +8,8 @@ import { windowControls } from './state/window.js';
 import { Start } from './views/start.component.js';
 
 const { progress, chooseFolder, review, rescan, sweep, sweepRepo, restore, stop, back } = sweepFlow;
-const { openRepo, openSettings, saveSettings, addFolder, removeFolder, pin, unpin, grantAccess } = sweepFlow;
+const { openRepo, openSettings, saveSettings, addFolder, removeFolder, pin, unpin, grantAccess, reveal, edit } =
+  sweepFlow;
 const actions = { onOpen: openRepo, onSweep: sweepRepo, onRestore: restore, onPin: pin };
 const folderActions = { onAddFolder: addFolder, onRemoveFolder: removeFolder };
 const settingsActions = { ...folderActions, onSave: saveSettings, onUnpin: unpin, onBack: back };
@@ -31,7 +32,8 @@ const views: Views = {
     // The detail was read from the same scan, so the repository is in its list.
     const repo = overview.repos.find((candidate) => candidate.path === path)!;
     const { roots, scannedAt } = overview;
-    const page = RepoDetailView({ repo, detail, roots, scannedAt, now, actions, onBack: back });
+    const opening = { onReveal: reveal, onEdit: edit };
+    const page = RepoDetailView({ repo, detail, roots, scannedAt, now, actions, onBack: back, ...opening });
     const rail = { repos: overview.repos, away: 'repository' as const, onSettings: openSettings, onBrowse: back };
 
     return Workspace({ ...rail, children: page });

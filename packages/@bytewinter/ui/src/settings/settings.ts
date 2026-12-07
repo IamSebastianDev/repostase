@@ -27,4 +27,6 @@ export type Settings = {
   readonly mode: 'review' | 'automatic';
   readonly paused: boolean;
   readonly rules: Rules;
+  /** Application that opens repositories; empty picks an installed one. */
+  readonly editor: string;
 };

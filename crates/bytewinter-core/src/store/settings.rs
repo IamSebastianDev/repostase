@@ -29,6 +29,8 @@ pub struct Settings {
     pub paused: bool,
     /// Changes to what counts as build output.
     pub rules: Rules,
+    /// Application that opens repositories; empty picks an installed one.
+    pub editor: String,
 }
 
 impl Default for Settings {
@@ -40,6 +42,7 @@ impl Default for Settings {
             mode: SweepMode::Review,
             paused: false,
             rules: Rules::default(),
+            editor: String::new(),
         }
     }
 }

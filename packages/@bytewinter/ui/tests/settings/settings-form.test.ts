@@ -12,6 +12,7 @@ const current: Settings = {
   mode: 'review',
   paused: false,
   rules: { toggled: {}, custom: [] },
+  editor: '',
 };
 
 // Saving resolves a real promise, so a test can read what would be stored.
@@ -42,7 +43,14 @@ const chosenRules = { toggled: { dist: true }, custom: [{ directory: '_build', m
 const choices: readonly { settings: Settings; autostart: boolean }[] = [
   { settings: current, autostart: false },
   {
-    settings: { staleAfterDays: 30, scanEveryHours: 6, mode: 'automatic', paused: true, rules: chosenRules },
+    settings: {
+      staleAfterDays: 30,
+      scanEveryHours: 6,
+      mode: 'automatic',
+      paused: true,
+      rules: chosenRules,
+      editor: 'Zed',
+    },
     autostart: true,
   },
 ];

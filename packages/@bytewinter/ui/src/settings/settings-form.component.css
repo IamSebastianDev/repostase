@@ -24,6 +24,10 @@
     @apply flex flex-wrap items-center justify-between gap-3;
   }
 
+  & input[type='text'] {
+    @apply bg-sunken border-line-strong text-ink h-7 w-48 rounded-md border px-2;
+  }
+
   & input[type='number'] {
     @apply bg-sunken border-line-strong text-ink h-7 w-20 rounded-md border px-2 tabular-nums;
   }
