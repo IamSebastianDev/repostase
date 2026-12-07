@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use bytewinter_core::job::Job;
 use bytewinter_core::scanner::scan_roots;
-use bytewinter_core::schedule::next_run;
+use bytewinter_core::schedule::{is_due, next_run};
 use bytewinter_core::store::{Settings, Store, load_settings, open_store, save_roots, save_scan};
 use bytewinter_core::store::{save_settings, set_pinned};
 use bytewinter_core::sweep::{PrepareRequest, SkipReason, SweepRequest, execute_sweep, prepare_sweep};
@@ -99,7 +99,14 @@ fn the_schedule_starts_with_the_first_scan_and_stops_when_paused() {
 
     let report = scan_roots(&roots, &Job::unattended()).expect("scan");
     save_scan(&mut store, &report).expect("save");
-    assert_eq!(next_run(&store).expect("next"), Some(report.scanned_at + 24 * 60 * 60));
+    let due = report.scanned_at + 24 * 60 * 60;
+    assert_eq!(next_run(&store).expect("next"), Some(due));
+    assert!(!is_due(&store, None, due - 1).expect("early"));
+    assert!(is_due(&store, None, due).expect("on time"));
+
+    // A run that failed a minute ago is not tried again right away.
+    assert!(!is_due(&store, Some(due), due + 60).expect("just tried"));
+    assert!(is_due(&store, Some(due), due + 60 * 60).expect("rested"));
 
     save_settings(&store, &Settings { paused: true, ..Settings::default() }).expect("save");
     assert_eq!(next_run(&store).expect("next"), None);

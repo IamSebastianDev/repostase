@@ -10,7 +10,9 @@ type SettingsFormProps = {
   readonly roots: readonly string[];
   readonly pins: readonly string[];
   readonly error: string | null;
-  readonly onSave: (settings: Settings) => void;
+  /** Whether the app starts when the user logs in. */
+  readonly autostart: boolean;
+  readonly onSave: (settings: Settings, autostart: boolean) => void;
   readonly onChoose: () => void;
   readonly onUnpin: (repo: string) => void;
   readonly onBack: () => void;
@@ -18,23 +20,25 @@ type SettingsFormProps = {
 
 // The browser validates the fields before `submit` fires, and `FormData` reads
 // them, so nothing here has to track what is typed.
-const read = (form: HTMLFormElement): Settings => {
+const read = (form: HTMLFormElement) => {
   const data = new FormData(form);
-
-  return {
+  const settings: Settings = {
     staleAfterDays: Number(data.get('staleAfterDays')),
     scanEveryHours: Number(data.get('scanEveryHours')),
     mode: data.get('mode') as Settings['mode'],
     paused: data.has('paused'),
   };
+
+  return { settings, autostart: data.has('autostart') };
 };
 
 /** Everything the user can choose. */
 export const SettingsForm = (props: SettingsFormProps) => {
-  const { settings, roots, pins, error, onSave, onChoose, onUnpin, onBack } = props;
+  const { settings, autostart, roots, pins, error, onSave, onChoose, onUnpin, onBack } = props;
   const submit = on('submit', (event) => {
     event.preventDefault();
-    onSave(read(event.target as HTMLFormElement));
+    const chosen = read(event.target as HTMLFormElement);
+    onSave(chosen.settings, chosen.autostart);
   });
 
   return Panel({
@@ -71,6 +75,10 @@ export const SettingsForm = (props: SettingsFormProps) => {
         <label class="check">
           <input type="checkbox" name="paused" checked="${settings.paused}" />
           Pause the schedule
+        </label>
+        <label class="check">
+          <input type="checkbox" name="autostart" checked="${autostart}" />
+          Start at login, in the menu bar
         </label>
 
         <div>

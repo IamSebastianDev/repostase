@@ -5,6 +5,7 @@ export type { RowActions } from './dashboard/row-actions.js';
 export { RestoreLog } from './restore/restore-log.component.js';
 export type { Settings } from './settings/settings.js';
 export { SettingsForm } from './settings/settings-form.component.js';
+export type { Schedule } from './tray/schedule-line.js';
 export { TrayPopover } from './tray/tray-popover.component.js';
 export type { JobProgress } from './job/job-progress.js';
 export { JobStatus } from './job/job-status.component.js';

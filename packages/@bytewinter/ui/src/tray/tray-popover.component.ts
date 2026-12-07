@@ -3,6 +3,7 @@ import type { Overview, OverviewRepo } from '../dashboard/overview.js';
 import { summarize } from '../dashboard/summarize.js';
 import { formatBytes } from '../shared/format-bytes.js';
 import { splitPath } from '../shared/split-path.js';
+import { scheduleLine, type Schedule } from './schedule-line.js';
 import { SweepNowButton } from './sweep-now-button.component.js';
 import './tray-popover.component.css';
 
@@ -10,12 +11,15 @@ type TrayPopoverProps = {
   /** `null` before the first scan. */
   readonly overview: Overview | null;
   readonly now: number;
+  readonly schedule: Schedule | null;
   /** What is going on, or what went wrong. */
   readonly status: string | null;
   readonly busy: boolean;
   readonly onSweepNow: () => void;
   readonly onReview: () => void;
   readonly onOpen: () => void;
+  readonly onSettings: () => void;
+  readonly onTogglePause: () => void;
   readonly onQuit: () => void;
 };
 
@@ -37,7 +41,7 @@ const Largest = (repo: OverviewRepo, now: number) => {
 };
 
 const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
-  const { overview, now, busy, onSweepNow, onReview } = props;
+  const { overview, now, schedule, busy, onSweepNow, onReview } = props;
   const summary = summarize(overview);
   const amount = formatBytes(summary.sweepable);
   const candidates = overview.repos.filter((repo) => repo.state === 'stale' && repo.sizes.regenerable > 0);
@@ -51,13 +55,16 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
     <div class="px-5 pt-2">
       <div class="text-muted text-xs">Reclaimable</div>
       <div class="text-accent mt-1 font-mono text-4xl font-medium" data-part="amount">${amount}</div>
-      <div class="text-muted mt-1.5 text-sm">across ${summary.stale} stale repositories</div>
+      <div class="text-muted mt-1.5 text-sm">
+        across ${summary.stale} stale ${summary.stale === 1 ? 'repository' : 'repositories'}
+      </div>
       <div class="mt-4 flex gap-2.5">
         ${SweepNowButton({ amount, disabled: busy || candidates.length === 0, onConfirm: onSweepNow })}
         <button type="button" class="button flex-1" data-part="review" disabled="${busy}" ${on('click', onReview)}>
           Review…
         </button>
       </div>
+      <div class="text-muted mt-3 text-xs" data-part="schedule">${schedule ? scheduleLine(schedule, now) : ''}</div>
     </div>
 
     <dl class="border-line mx-5 mt-4 mb-0 flex border-y py-3.5">
@@ -81,11 +88,14 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
 
 /** The menu bar popover: what can be reclaimed, at a glance. */
 export const TrayPopover = (props: TrayPopoverProps) => {
-  const { overview, status, onOpen, onQuit } = props;
+  const { overview, schedule, status, onOpen, onSettings, onTogglePause, onQuit } = props;
 
   return html`
     <div class="tray-popover">
-      <h1 class="m-0 px-5 pt-4 text-base font-semibold">Bytewinter</h1>
+      <header class="flex items-center justify-between px-5 pt-2">
+        <h1 class="m-0 text-base font-semibold">Bytewinter</h1>
+        <button type="button" class="link text-muted" data-part="settings" ${on('click', onSettings)}>Settings</button>
+      </header>
       <div class="min-h-0 flex-1 overflow-hidden">
         ${
           overview
@@ -96,7 +106,12 @@ export const TrayPopover = (props: TrayPopoverProps) => {
       <p class="text-muted m-0 px-5 py-2 text-xs">${status ?? ''}</p>
       <footer class="border-line flex items-center justify-between border-t px-5">
         <button type="button" class="link" data-part="open" ${on('click', onOpen)}>Open dashboard</button>
-        <button type="button" class="link text-muted" ${on('click', onQuit)}>Quit</button>
+        <span class="flex gap-4">
+          <button type="button" class="link text-muted" data-part="pause" ${on('click', onTogglePause)}>
+            ${schedule?.settings.paused ? 'Resume schedule' : 'Pause schedule'}
+          </button>
+          <button type="button" class="link text-muted" ${on('click', onQuit)}>Quit</button>
+        </span>
       </footer>
     </div>
   `;

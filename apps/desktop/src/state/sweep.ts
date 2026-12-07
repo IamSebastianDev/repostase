@@ -16,6 +16,7 @@ type SettingsPage = {
   readonly settings: Settings;
   readonly roots: readonly string[];
   readonly pins: readonly string[];
+  readonly autostart: boolean;
 };
 
 /** Where the app is on the way from a folder to a finished sweep. */
@@ -88,8 +89,8 @@ const showSettings = async (error: string | null = null) => {
 const openSettings = orHome(showSettings);
 
 // A refused value keeps the user on the settings, next to the reason.
-const saveSettings = (settings: Settings) =>
-  void invoke('update_settings', { settings }).then(
+const saveSettings = (settings: Settings, autostart: boolean) =>
+  void invoke('update_settings', { settings, autostart }).then(
     () => back(),
     (error: unknown) => showSettings(String(error)),
   );
@@ -114,10 +115,11 @@ const back = orHome(showHome);
 
 void back();
 
-// The menu bar popover can ask for a review, or sweep on its own. Neither may pull
-// the window away from a job that is running in it.
+// The menu bar popover can ask for a view, and background runs change the
+// numbers. Neither may pull the window away from a job that is running in it.
 const idle: readonly View['name'][] = ['start', 'dashboard', 'settings', 'done'];
-const whenIdle = (act: () => void) => () => void (idle.includes(view().name) && act());
+const whenOn = (names: readonly View['name'][], act: () => void) => () => void (names.includes(view().name) && act());
+const whenIdle = (act: () => void) => whenOn(idle, act);
 
 void listen(
   'review-requested',
@@ -127,9 +129,10 @@ void listen(
   'settings-requested',
   whenIdle(() => void openSettings()),
 );
+// Only the views showing numbers are redrawn; open settings may hold edits.
 void listen(
   'overview-changed',
-  whenIdle(() => void back()),
+  whenOn(['start', 'dashboard'], () => void back()),
 );
 
 /** The sweep flow: what is on screen and what can be done from there. */
