@@ -1,6 +1,7 @@
 import { html, on } from '@grainular/nord';
 import type { Overview, OverviewRepo } from '../dashboard/overview.js';
 import { summarize } from '../dashboard/summarize.js';
+import { formatAge } from '../shared/format-age.js';
 import { formatBytes } from '../shared/format-bytes.js';
 import { locate } from '../shared/locate.js';
 import { scheduleLine, type Schedule } from './schedule-line.js';
@@ -26,19 +27,17 @@ type TrayPopoverProps = {
 // As many as fit without scrolling.
 const shown = 4;
 
-const Largest = (repo: OverviewRepo, roots: readonly string[], now: number) => {
-  const days = Math.floor(Math.max(now - (repo.lastActivity ?? now), 0) / (24 * 60 * 60));
-
-  return html`
-    <li class="largest">
-      <span class="min-w-0">
-        <span class="block truncate">${locate(repo.path, roots).name}</span>
-        <span class="text-muted block truncate text-xs">${days} days · ${repo.ecosystems.join(', ')}</span>
-      </span>
-      <span class="text-accent shrink-0 tabular-nums">${formatBytes(repo.sizes.regenerable)}</span>
-    </li>
-  `;
-};
+const Largest = (repo: OverviewRepo, roots: readonly string[], now: number) => html`
+  <li class="largest">
+    <span class="min-w-0">
+      <span class="block truncate">${locate(repo.path, roots).name}</span>
+      <span class="text-muted block truncate text-xs"
+        >${formatAge(repo.lastActivity, now)} · ${repo.ecosystems.join(', ')}</span
+      >
+    </span>
+    <span class="text-accent shrink-0 tabular-nums">${formatBytes(repo.sizes.regenerable)}</span>
+  </li>
+`;
 
 const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
   const { overview, now, schedule, busy, onSweepNow, onReview } = props;
