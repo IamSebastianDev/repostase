@@ -50,7 +50,7 @@ const Plot = ({ history, sweeps }: Omit<HistoryChartProps, 'reclaimed'>) => {
 export const HistoryChart = ({ history, sweeps, reclaimed }: HistoryChartProps) => html`
   <section class="history-chart">
     <header class="flex flex-wrap items-baseline justify-between gap-3">
-      <h3 class="m-0 text-sm font-semibold">Disk usage over time</h3>
+      <h3 class="m-0">Disk usage over time</h3>
       <span class="text-muted text-xs">Daily scans · total size</span>
     </header>
     ${

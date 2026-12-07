@@ -1,0 +1,38 @@
+@reference '../theme/theme.css';
+
+.home {
+  @apply flex flex-col gap-3 px-6 pb-6;
+
+  /* The title stands on a tint that fades into the page. */
+  & > header {
+    @apply from-hero -mx-6 flex flex-wrap items-end gap-3 bg-linear-to-b to-transparent px-6 pt-8 pb-3;
+
+    & h2 {
+      @apply mt-0 mb-1 text-3xl font-bold;
+    }
+  }
+
+  & .card {
+    @apply bg-card border-line rounded-lg border p-4;
+  }
+
+  & h3 {
+    @apply mt-0 text-sm font-semibold;
+  }
+
+  & .tile {
+    @apply bg-card border-line text-ink flex min-w-0 grow basis-80 items-center gap-4 rounded-lg border p-3 text-left;
+
+    &:hover {
+      @apply bg-raised border-line-strong;
+    }
+
+    & .well {
+      @apply bg-well grid size-20 shrink-0 place-items-center rounded-md;
+    }
+  }
+
+  & .largest {
+    @apply text-ink hover:bg-raised flex h-8 w-full items-center gap-3 rounded-md border-0 bg-transparent px-2 text-left text-sm;
+  }
+}

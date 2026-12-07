@@ -68,6 +68,6 @@
   }
 
   &[data-focused='false'] button {
-    @apply border-white/30 bg-white/20;
+    @apply border-line-strong bg-selection;
   }
 }

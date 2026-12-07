@@ -26,32 +26,38 @@
   --radius-lg: 7px;
   --radius-xl: 10px;
 
-  /* A cool slate, after the "polar" theme of duxc: wells within the window, the
-     window, its chrome, and what is picked on it. */
-  --color-sunken: oklch(23.5% 0.012 256);
-  --color-canvas: oklch(26.7% 0.013 256);
-  --color-raised: oklch(28.2% 0.014 256);
-  --color-chrome: oklch(29.6% 0.016 256);
-  --color-selection: oklch(35.5% 0.022 256);
-  --color-line: oklch(34.6% 0.018 256);
-  --color-line-strong: oklch(41% 0.022 256);
+  /*
+   * Plain greys and one accent, light and dark, after the look of DevToys. Each
+   * colour carries both values, and `color-scheme` picks one as the system does.
+   */
+  /* The chrome around the content, the content, a card on it and a well in that. */
+  --color-chrome: light-dark(#eeeeee, #202020);
+  --color-canvas: light-dark(#f9f9f9, #272727);
+  --color-card: light-dark(#ffffff, #303030);
+  --color-well: light-dark(#f2f2f2, #3a3a3a);
+  --color-sunken: light-dark(#ffffff, #1e1e1e);
+  --color-raised: light-dark(#f2f2f2, #2d2d2d);
+  --color-selection: light-dark(#e2e2e2, #383838);
+  --color-line: light-dark(#e4e4e4, #383838);
+  --color-line-strong: light-dark(#cfcfcf, #4a4a4a);
 
-  --color-ink: oklch(92.1% 0.007 256);
-  --color-ink-soft: oklch(81% 0.012 256);
-  --color-muted: oklch(68% 0.02 256);
+  --color-ink: light-dark(#1a1a1a, #f3f3f3);
+  --color-ink-soft: light-dark(#3b3b3b, #d2d2d2);
+  --color-muted: light-dark(#666666, #a0a0a0);
 
-  /* One muted steel blue, for the default button and for what can be reclaimed,
-     dimmed while that is in use. */
-  --color-primary: oklch(73% 0.058 236);
-  --color-primary-ink: oklch(23.5% 0.02 256);
-  --color-accent: oklch(76% 0.07 236);
-  --color-accent-dim: oklch(52% 0.05 236);
-  --color-warning: oklch(74.8% 0.085 26.7);
+  /* The accent marks what can be done and what can be reclaimed. */
+  --color-primary: light-dark(#005fb8, #60cdff);
+  --color-primary-ink: light-dark(#ffffff, #00131f);
+  --color-accent: light-dark(#005fb8, #60cdff);
+  --color-accent-dim: light-dark(#93bfe6, #2c6b85);
+  --color-warning: light-dark(#b3261e, #ff99a4);
+  /* The tint behind the title of the overview. */
+  --color-hero: light-dark(#e9dff6, #3b2a52);
 
   /* The rest of the storage bar stays out of the way. */
-  --color-source: oklch(84% 0.012 256);
-  --color-history: oklch(62% 0.022 256);
-  --color-kept: oklch(45% 0.022 256);
+  --color-source: light-dark(#4a4a4a, #d8d8d8);
+  --color-history: light-dark(#8a8a8a, #8e8e8e);
+  --color-kept: light-dark(#c6c6c6, #585858);
 
   /* The window buttons keep the colours people know from macOS. */
   --color-close: oklch(68% 0.163 27.5);
@@ -66,7 +72,7 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
 
   /*

@@ -1,7 +1,7 @@
 @reference '../theme/theme.css';
 
 .tray-popover {
-  @apply bg-chrome border-line-strong flex h-dvh flex-col overflow-hidden rounded-lg border select-none;
+  @apply bg-canvas border-line-strong flex h-dvh flex-col overflow-hidden rounded-lg border select-none;
 
   & .largest {
     @apply flex h-9 items-center justify-between gap-3;

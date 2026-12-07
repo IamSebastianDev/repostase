@@ -4,6 +4,7 @@ import type { OverviewRepo } from '../dashboard/overview.js';
 import { stateNames, states } from '../dashboard/state-names.js';
 import { checkedWhen } from '../shared/checked-when.directive.js';
 import { Icon } from './icon.component.js';
+import { query } from './query.js';
 import { railOpen } from './rail-open.js';
 import { section, type Section } from './section.js';
 import './rail.component.css';
@@ -28,31 +29,53 @@ const entriesOf = (repos: readonly OverviewRepo[]): readonly Entry[] => {
   }));
 
   return [
+    { value: 'overview', label: 'Overview' },
     { value: 'all', label: 'All repositories', count: repos.length },
     ...byState.filter(({ count }) => count > 0),
-    { value: 'insights', label: 'Insights' },
   ];
 };
 
-/** The icon rail on the left, which opens to show what its entries are called. */
+/** The navigation on the left, which folds down to a rail of icons. */
 export const Rail = ({ repos, away, onSettings, onBrowse }: RailProps) => {
   const entries = entriesOf(repos);
   // The picked state may be gone, such as after unpinning the last repository.
   if (!entries.some(({ value }) => value === section())) section.set('all');
 
-  const pick = (value: Section) =>
-    on('change', () => {
-      section.set(value);
-      onBrowse?.();
-    });
-  const toggle = on('click', () => railOpen.update((open) => !open));
+  const show = (value: Section) => {
+    section.set(value);
+    onBrowse?.();
+  };
+  // Folding hides the search field, and a filter nobody can see would only look
+  // like missing repositories.
+  const toggle = on('click', ({ currentTarget }) => {
+    query.set('');
+    (currentTarget as Element).parentElement!.querySelector<HTMLInputElement>('[type="search"]')!.value = '';
+    railOpen.update((open) => !open);
+  });
   const open = derived(railOpen, (value) => value || null);
+
+  // Searching leads to the list. From another screen it waits for Enter, since
+  // leaving that screen would take the field with it mid-word.
+  const typed = on('input', ({ target }) => {
+    query.set((target as HTMLInputElement).value.toLowerCase());
+    if (!away && section() === 'overview') section.set('all');
+  });
+  const entered = on('keydown', ({ key }) => {
+    if (away && key === 'Enter') show('all');
+  });
 
   return html`
     <nav class="rail" data-open="${open}">
-      <button type="button" data-part="toggle-rail" title="Expand or collapse" ${toggle}>
-        ${Icon('toggle')}<span class="label">Collapse</span>
-      </button>
+      <button type="button" data-part="toggle-rail" title="Expand or collapse" ${toggle}>${Icon('toggle')}</button>
+      <input
+        type="search"
+        placeholder="Search repositories"
+        autocomplete="off"
+        spellcheck="false"
+        value="${query()}"
+        ${typed}
+        ${entered}
+      />
       ${entries.map(
         ({ value, label, count }) =>
           html`<label title="${label}">
@@ -61,7 +84,7 @@ export const Rail = ({ repos, away, onSettings, onBrowse }: RailProps) => {
               name="repo-filter"
               value="${value}"
               ${checkedWhen(!away && value === section())}
-              ${pick(value)}
+              ${on('change', () => show(value))}
             />
             ${Icon(value)}<span class="label">${label}</span>
             <span class="count">${count ?? ''}</span>

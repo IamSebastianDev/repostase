@@ -12,6 +12,6 @@
   }
 
   &::-webkit-progress-value {
-    @apply bg-ink-soft rounded-full;
+    @apply bg-primary rounded-full;
   }
 }

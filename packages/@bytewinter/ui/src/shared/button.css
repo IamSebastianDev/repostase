@@ -1,7 +1,7 @@
 @reference '../theme/theme.css';
 
 .button {
-  @apply border-line-strong bg-chrome text-ink h-7 rounded-md border px-3 text-sm whitespace-nowrap;
+  @apply border-line-strong bg-card text-ink h-7 rounded-md border px-3 text-sm whitespace-nowrap;
 
   &:hover:not(:disabled) {
     @apply bg-selection;

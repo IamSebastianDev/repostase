@@ -3,17 +3,8 @@
 .dashboard {
   @apply flex h-full min-h-0 flex-col;
 
-  & .toolbar {
-    @apply border-line flex items-center gap-3 border-b px-3 py-2;
-
-    & input {
-      @apply bg-sunken border-line-strong text-ink h-7 w-52 min-w-0 rounded-md border px-2 text-sm;
-    }
-  }
-
-  &[data-section='insights'] .repo-table,
-  &[data-section='insights'] .toolbar input,
-  &:not([data-section='insights']) .insights {
+  &[data-section='overview'] .list-page,
+  &:not([data-section='overview']) .home-page {
     @apply hidden;
   }
 

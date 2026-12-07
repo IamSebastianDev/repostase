@@ -55,10 +55,10 @@
       @apply flex items-center gap-2;
 
       & .track {
-        @apply bg-chrome h-1.5 min-w-12 flex-1 overflow-hidden rounded-full;
+        @apply bg-well h-1.5 min-w-12 flex-1 overflow-hidden rounded-full;
 
         & span {
-          @apply bg-history block h-full;
+          @apply bg-accent block h-full;
         }
       }
 
@@ -70,6 +70,6 @@
 
   & .row-action,
   & .pin {
-    @apply border-line-strong bg-chrome text-ink hover:bg-selection h-7 rounded-md border px-3 text-sm;
+    @apply border-line-strong bg-card text-ink hover:bg-selection h-7 rounded-md border px-3 text-sm;
   }
 }

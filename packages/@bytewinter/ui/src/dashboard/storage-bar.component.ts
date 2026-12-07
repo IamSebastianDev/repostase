@@ -14,12 +14,12 @@ const parts: readonly Part[] = [
 ];
 
 // Each segment grows with its size, so the browser works out the proportions.
-/** The status bar: all the disk space of the repositories, as one bar with its legend. */
+/** All the disk space of the repositories, as one bar with its legend. */
 export const StorageBar = (summary: Summary) => {
   const shown = parts.filter(({ key }) => summary[key] > 0);
 
   return html`
-    <footer class="bg-chrome border-sunken flex flex-col gap-1.5 border-t px-3 py-2">
+    <div class="storage-bar flex flex-col gap-2">
       <div class="flex h-1.5 gap-px overflow-hidden rounded-full">
         ${shown.map(({ key, color }) => html`<div class="${color} basis-0" style="flex-grow: ${summary[key]}"></div>`)}
       </div>
@@ -34,6 +34,6 @@ export const StorageBar = (summary: Summary) => {
         )}
         <li class="text-muted ml-auto">${formatBytes(summary.total)} on disk</li>
       </ul>
-    </footer>
+    </div>
   `;
 };

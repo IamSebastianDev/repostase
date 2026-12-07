@@ -97,7 +97,7 @@ export const SweepReview = (props: SweepReviewProps) => {
         ${LeftAlone({ kept: plan.kept, skipped: plan.skipped, failures })}
       </div>
 
-      <footer class="bg-chrome border-sunken flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2.5">
+      <footer class="bg-chrome border-line flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2.5">
         <p class="text-warning m-0 mr-auto text-sm" data-part="warning">${warning}</p>
         <button type="button" class="button" data-part="cancel" ${on('click', onCancel)}>Cancel</button>
         <button

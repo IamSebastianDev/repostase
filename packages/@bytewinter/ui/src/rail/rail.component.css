@@ -1,27 +1,37 @@
 @reference '../theme/theme.css';
 
 .rail {
-  @apply bg-chrome border-sunken flex w-11 shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto border-r p-1.5;
+  @apply bg-chrome flex w-12 shrink-0 flex-col gap-1 overflow-x-hidden overflow-y-auto px-1.5 pb-2;
+
+  & input[type='search'] {
+    @apply bg-sunken border-line text-ink mb-1 hidden h-8 shrink-0 rounded-md border px-2.5 text-sm;
+  }
 
   & label,
   & button {
-    @apply text-muted flex min-h-8 items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm;
+    @apply text-ink relative flex min-h-9 shrink-0 items-center gap-3 rounded-md border-0 bg-transparent px-2.5 text-left text-sm;
 
     &:hover {
-      @apply text-ink;
+      @apply bg-selection;
     }
   }
 
   & label:has(input:checked),
   & button[data-current] {
-    @apply bg-selection text-ink;
+    @apply bg-selection;
+
+    /* The mark of the picked entry: a short bar in the accent at its left edge. */
+    &::before {
+      @apply bg-primary absolute inset-y-2 left-0 w-0.75 rounded-full;
+      content: '';
+    }
   }
 
   & label:has(input:focus-visible) {
-    @apply outline-ink-soft outline-2;
+    @apply outline-primary outline-2;
   }
 
-  & input {
+  & input[type='radio'] {
     @apply sr-only;
   }
 
@@ -39,11 +49,16 @@
   }
 
   &[data-open] {
-    @apply w-48;
+    @apply w-60;
 
     & .label,
-    & .count {
+    & .count,
+    & input[type='search'] {
       @apply block;
+    }
+
+    & button[data-part='toggle-rail'] {
+      @apply self-start;
     }
   }
 }

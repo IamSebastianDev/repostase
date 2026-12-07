@@ -15,7 +15,7 @@
         "title": "Bytewinter",
         "width": 1200,
         "height": 800,
-        "minWidth": 940,
+        "minWidth": 1040,
         "minHeight": 560,
         "decorations": false,
         "transparent": true

@@ -30,7 +30,7 @@
 
   & input[type='radio'],
   & input[type='checkbox'] {
-    @apply accent-ink-soft m-0 size-3.5;
+    @apply accent-primary m-0 size-3.5;
   }
 
   & fieldset {

@@ -3,12 +3,12 @@
 .window-frame {
   @apply bg-canvas flex h-dvh flex-col overflow-hidden rounded-xl;
 
-  /* The title sits in the middle of the window, whatever stands left of it. */
+  /* The title bar and the navigation share one surface. */
   & .window-header {
-    @apply bg-chrome border-sunken h-window-header relative flex shrink-0 items-center border-b px-3 select-none;
+    @apply bg-chrome h-window-header flex shrink-0 items-center gap-4 px-3 select-none;
 
     & h1 {
-      @apply pointer-events-none absolute inset-x-0 m-0 text-center text-sm font-semibold;
+      @apply m-0 text-sm font-normal;
     }
   }
 

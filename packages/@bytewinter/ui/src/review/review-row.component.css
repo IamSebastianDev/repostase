@@ -14,7 +14,7 @@
     @apply min-w-56 flex-1 gap-2.5;
 
     & input {
-      @apply accent-ink-soft m-0 size-3.5 shrink-0;
+      @apply accent-primary m-0 size-3.5 shrink-0;
     }
   }
 

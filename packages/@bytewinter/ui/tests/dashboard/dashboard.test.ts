@@ -1,9 +1,18 @@
 import { mount } from '@grainular/nord';
 import { afterEach, expect, test } from 'vitest';
 import { Dashboard } from '../../src/dashboard/dashboard.component.js';
+import { query } from '../../src/rail/query.js';
+import { railOpen } from '../../src/rail/rail-open.js';
+import { section } from '../../src/rail/section.js';
 import { overview } from '../fixtures/overview.js';
 
-afterEach(() => document.body.replaceChildren());
+// The navigation remembers what was picked, so each test starts it over.
+afterEach(() => {
+  document.body.replaceChildren();
+  section.set('overview');
+  query.set('');
+  railOpen.set(true);
+});
 
 const nothing = () => {};
 
@@ -29,7 +38,8 @@ const text = (selector: string) => document.querySelector(selector)!.textContent
 test('what is offered for sweeping counts only the build output of stale repositories', () => {
   show();
 
-  expect(text('[data-part="sweepable"]')).toBe('3.0 GB');
+  expect(text('[data-part="review"]')).toContain('3.0 GB ready to sweep');
+  expect(text('[data-part="sweep-all"]')).toBe('Sweep 3.0 GB…');
 });
 
 test('every repository is listed with its sizes and where it stands', () => {
@@ -92,13 +102,23 @@ test('the sweeps so far are added up and marked in the history', () => {
 
 const railLabel = () => document.querySelector<HTMLElement>('.rail .label')!;
 
-test('the rail opens to name its entries', async () => {
+test('the navigation folds down to its icons', async () => {
   show();
   const toggle = document.querySelector<HTMLButtonElement>('[data-part="toggle-rail"]')!;
 
-  const closed = railLabel().offsetParent;
+  const open = railLabel().offsetParent;
   toggle.click();
 
-  expect(closed).toBeNull();
-  await expect.poll(() => railLabel().offsetParent).not.toBeNull();
+  expect(open).not.toBeNull();
+  await expect.poll(() => railLabel().offsetParent).toBeNull();
+});
+
+test('the overview comes first and leads to the repositories', async () => {
+  show();
+  document.querySelector<HTMLInputElement>('[name="repo-filter"][value="overview"]')!.click();
+  await expect.poll(() => visible().length).toBe(0);
+
+  document.querySelector<HTMLButtonElement>('[data-part="repositories"]')!.click();
+
+  await expect.poll(() => visible().length).toBe(3);
 });
