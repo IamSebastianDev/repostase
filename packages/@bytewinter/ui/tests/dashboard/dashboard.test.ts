@@ -18,15 +18,18 @@ const nothing = () => {};
 
 // The row actions resolve real promises, so a test can read which repository they
 // were asked to act on.
-const show = () => {
+const show = (shown = overview) => {
   const swept = Promise.withResolvers<string>();
   const restored = Promise.withResolvers<string>();
   const opened = Promise.withResolvers<string>();
   const actions = { onOpen: opened.resolve, onSweep: swept.resolve, onRestore: restored.resolve, onPin: nothing };
-  const props = { overview, now: overview.scannedAt, error: null, actions };
-  mount(() => Dashboard({ ...props, onSettings: nothing, onRescan: nothing, onReview: nothing }), {
-    to: document.body,
-  });
+  const props = { overview: shown, now: overview.scannedAt, error: null, actions };
+  mount(
+    () => Dashboard({ ...props, onSettings: nothing, onRescan: nothing, onReview: nothing, onGrantAccess: nothing }),
+    {
+      to: document.body,
+    },
+  );
 
   return { swept: swept.promise, restored: restored.promise, opened: opened.promise };
 };
@@ -121,4 +124,11 @@ test('the overview comes first and leads to the repositories', async () => {
   document.querySelector<HTMLButtonElement>('[data-part="repositories"]')!.click();
 
   await expect.poll(() => visible().length).toBe(3);
+});
+
+test('folders the scan could not read are named', () => {
+  show({ ...overview, unreadable: ['/code/private'] });
+
+  expect(text('[data-part="access"]')).toContain('1 folder could not be read');
+  expect(text('[data-part="access"]')).toContain('/code/private');
 });

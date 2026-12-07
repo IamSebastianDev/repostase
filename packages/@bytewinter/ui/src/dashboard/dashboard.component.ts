@@ -21,13 +21,15 @@ type DashboardProps = {
   readonly onSettings: () => void;
   readonly onRescan: () => void;
   readonly onReview: () => void;
+  readonly onGrantAccess: () => void;
   readonly actions: RowActions;
 };
 
 const titles: Record<Section, string> = { overview: 'Overview', all: 'All repositories', ...stateNames };
 
 /** What the chosen folders hold, and the way to sweep them. */
-export const Dashboard = ({ overview, now, error, onSettings, onRescan, onReview, actions }: DashboardProps) => {
+export const Dashboard = (props: DashboardProps) => {
+  const { overview, now, error, onSettings, onRescan, onReview, onGrantAccess, actions } = props;
   const summary = summarize(overview);
   const { roots, repos } = overview;
 
@@ -37,7 +39,7 @@ export const Dashboard = ({ overview, now, error, onSettings, onRescan, onReview
       ${error ? html`<p class="text-warning border-line m-0 border-b px-6 py-2">${error}</p>` : null}
 
       <div class="home-page min-h-0 flex-1 overflow-auto overscroll-none">
-        ${Home({ overview, summary, now, onRescan, onReview, onOpen: actions.onOpen })}
+        ${Home({ overview, summary, now, onRescan, onReview, onOpen: actions.onOpen, onGrantAccess })}
       </div>
 
       <div class="list-page flex min-h-0 flex-1 flex-col">

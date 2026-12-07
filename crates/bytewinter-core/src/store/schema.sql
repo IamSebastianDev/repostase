@@ -3,7 +3,9 @@
 CREATE TABLE IF NOT EXISTS scans (
     id         INTEGER PRIMARY KEY,
     scanned_at INTEGER NOT NULL,
-    roots      TEXT    NOT NULL
+    roots      TEXT    NOT NULL,
+    -- Folders that could not be read, one per line.
+    unreadable TEXT
 );
 
 CREATE TABLE IF NOT EXISTS repos (

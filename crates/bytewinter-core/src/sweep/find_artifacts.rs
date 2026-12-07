@@ -120,11 +120,15 @@ fn candidate<'a>(path: &Path, allowlist: &'a [Ecosystem]) -> Option<&'a Ecosyste
 
     // Comparing names first keeps the walk fast: most entries match nothing and
     // never cost us a look at the disk.
-    let ecosystem = allowlist
-        .iter()
-        .find(|entry| entry.directories.iter().any(|directory| directory == name) && has_marker(entry, parent))?;
+    let claims = |entry: &&Ecosystem| lists(entry, name) && has_marker(entry, parent);
+    let ecosystem = allowlist.iter().find(claims)?;
 
     is_real_directory(path).then_some(ecosystem)
+}
+
+/// Returns whether the ecosystem removes folders of this name.
+fn lists(ecosystem: &Ecosystem, name: &str) -> bool {
+    ecosystem.directories.iter().any(|directory| directory == name)
 }
 
 /// Returns whether `folder` contains one of the ecosystem's marker files.

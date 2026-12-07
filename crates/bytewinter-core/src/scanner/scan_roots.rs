@@ -26,6 +26,8 @@ pub struct ScanReport {
     pub scanned_at: i64,
     pub repos: Vec<RepoStats>,
     pub failures: Vec<ScanFailure>,
+    /// Folders the app was not allowed to read.
+    pub unreadable: Vec<PathBuf>,
 }
 
 impl ScanReport {
@@ -40,8 +42,11 @@ pub fn scan_roots(roots: &[PathBuf], allowlist: &[Ecosystem], job: &Job) -> Resu
     // An unavailable root fails the whole scan (the `?`): a missing volume has to
     // look like an error, never like a drive that holds no repositories anymore.
     let mut paths = Vec::new();
+    let mut unreadable = Vec::new();
     for root in roots {
-        paths.extend(find_repos(root)?);
+        let found = find_repos(root)?;
+        paths.extend(found.repos);
+        unreadable.extend(found.unreadable);
     }
 
     // Overlapping roots would count a repository twice. `dedup` only removes
@@ -83,7 +88,7 @@ pub fn scan_roots(roots: &[PathBuf], allowlist: &[Ecosystem], job: &Job) -> Resu
         }
     }
 
-    Ok(ScanReport { roots: roots.to_vec(), scanned_at: unix_now(), repos, failures })
+    Ok(ScanReport { roots: roots.to_vec(), scanned_at: unix_now(), repos, failures, unreadable })
 }
 
 /// Scans one repository, attaching its path to any error.

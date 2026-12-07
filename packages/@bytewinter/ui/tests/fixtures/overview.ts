@@ -21,5 +21,6 @@ export const overview: Overview = {
     { scannedAt: 1_799_000_000, totalBytes: 20_000_000_000 },
     { scannedAt: 1_800_000_000, totalBytes: 8_000_000_000 },
   ],
+  unreadable: [],
   sweeps: [{ sweptAt: 1_799_500_000, bytes: 12_000_000_000 }],
 };

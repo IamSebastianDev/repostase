@@ -4,7 +4,7 @@ use anyhow::Result;
 use rusqlite::{OptionalExtension, params};
 
 use super::open_store::Store;
-use super::save_scan::{find_or_insert_repo, insert_artifacts, insert_languages, insert_stats, join_roots};
+use super::save_scan::{find_or_insert_repo, insert_artifacts, insert_languages, insert_stats, join_paths};
 use crate::scanner::RepoStats;
 
 // The new repositories are written first, so "not already in the new scan" picks
@@ -23,7 +23,7 @@ const CARRY_OVER: [&str; 3] = [
 /// Adds a snapshot that is the latest one of `roots` with `rescanned` replaced.
 pub fn save_rescan(store: &mut Store, roots: &[PathBuf], rescanned: &[RepoStats], now: i64) -> Result<()> {
     let transaction = store.connection.transaction()?;
-    let joined = join_roots(roots);
+    let joined = join_paths(roots);
     let sql = "SELECT id FROM scans WHERE roots = ?1 ORDER BY id DESC LIMIT 1";
     let previous: Option<i64> = transaction.query_row(sql, params![joined], |row| row.get(0)).optional()?;
 
@@ -32,8 +32,10 @@ pub fn save_rescan(store: &mut Store, roots: &[PathBuf], rescanned: &[RepoStats]
         return Ok(());
     };
 
-    let sql = "INSERT INTO scans (scanned_at, roots) VALUES (?1, ?2)";
-    transaction.execute(sql, params![now, joined])?;
+    // Which folders were locked is only learned by walking the roots, so it is
+    // carried over.
+    let sql = "INSERT INTO scans (scanned_at, roots, unreadable) SELECT ?1, roots, unreadable FROM scans WHERE id = ?2";
+    transaction.execute(sql, params![now, previous])?;
     let scan_id = transaction.last_insert_rowid();
 
     for repo in rescanned {

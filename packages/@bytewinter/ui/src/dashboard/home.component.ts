@@ -3,6 +3,7 @@ import { section } from '../rail/section.js';
 import { formatBytes } from '../shared/format-bytes.js';
 import { formatCount } from '../shared/format-count.js';
 import { formatSince } from '../shared/format-since.js';
+import { AccessNotice } from './access-notice.component.js';
 import { HistoryChart } from './history-chart.component.js';
 import { LanguageList } from './language-list.component.js';
 import { LargestList } from './largest-list.component.js';
@@ -19,12 +20,14 @@ type HomeProps = {
   readonly onRescan: () => void;
   readonly onReview: () => void;
   readonly onOpen: (repo: string) => void;
+  readonly onGrantAccess: () => void;
 };
 
 const plural = (count: number, one: string, many: string) => `${formatCount(count)} ${count === 1 ? one : many}`;
 
 /** The start screen with the totals over all repositories. */
-export const Home = ({ overview, summary, now, onRescan, onReview, onOpen }: HomeProps) => {
+export const Home = (props: HomeProps) => {
+  const { overview, summary, now, onRescan, onReview, onOpen, onGrantAccess } = props;
   const { repos, roots, languages, staleAfterDays } = overview;
   const stale = plural(summary.stale, 'repository', 'repositories');
   const code = `${plural(summary.files, 'file', 'files')} in ${plural(languages.length, 'language', 'languages')}`;
@@ -70,6 +73,8 @@ export const Home = ({ overview, summary, now, onRescan, onReview, onOpen }: Hom
         </div>
         <button type="button" class="button" data-part="rescan" ${on('click', onRescan)}>Rescan</button>
       </header>
+
+      ${overview.unreadable.length > 0 ? AccessNotice({ folders: overview.unreadable, onGrant: onGrantAccess }) : null}
 
       <div class="flex flex-wrap gap-3">${tiles.map(Tile)}</div>
 

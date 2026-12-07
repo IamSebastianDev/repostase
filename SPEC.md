@@ -105,7 +105,7 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 
 ## 10. macOS notes and open points
 
-- **Permissions:** scanning Documents/Desktop/Downloads and external or network volumes may trigger TCC prompts; the app needs guidance for Full Disk Access if the user scans protected locations. Volumes under `/Volumes` need to be mounted: handle "root unavailable" gracefully, never as "everything was deleted".
+- **Permissions:** scanning Documents/Desktop/Downloads and external or network volumes may trigger TCC prompts; the app needs guidance for Full Disk Access if the user scans protected locations. Volumes under `/Volumes` need to be mounted: handle "root unavailable" gracefully, never as "everything was deleted". Folders the scan may not read are listed on the overview with a button to that settings pane; an unreadable root fails the scan.
 - **Spotlight/Time Machine:** worth considering `.metadata_never_index` and Time Machine exclusions for artifact dirs. Out of scope for v1, noted for later.
 - **Distribution:** local build first; signing/notarization only if the app is ever shared.
 - **Open question: Trash vs permanent delete** (currently permanent).

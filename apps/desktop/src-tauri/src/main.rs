@@ -29,6 +29,7 @@ fn main() -> tauri::Result<()> {
         roots,
         add_root,
         remove_root,
+        open_privacy_settings,
         plan_sweep,
         run_sweep,
         restore,

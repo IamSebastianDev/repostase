@@ -5,7 +5,7 @@ use rusqlite::{OptionalExtension, Row, params};
 use serde::Serialize;
 
 use super::open_store::Store;
-use super::save_scan::join_roots;
+use super::save_scan::join_paths;
 use crate::size::SizeBreakdown;
 
 /// A repository as the latest snapshot has it.
@@ -36,6 +36,7 @@ pub struct StoredScan {
     pub repos: Vec<StoredRepo>,
     /// Most lines first.
     pub languages: Vec<StoredLanguage>,
+    pub unreadable: Vec<PathBuf>,
 }
 
 /// Returns the newest snapshot of exactly these roots.
@@ -46,8 +47,9 @@ pub fn latest_scan(store: &Store, roots: &[PathBuf]) -> Result<Option<StoredScan
 
     let repos = stored_repos(store, scan_id)?;
     let languages = stored_languages(store, scan_id)?;
+    let unreadable = stored_unreadable(store, scan_id)?;
 
-    Ok(Some(StoredScan { scanned_at, repos, languages }))
+    Ok(Some(StoredScan { scanned_at, repos, languages, unreadable }))
 }
 
 /// Returns the id and time of the newest snapshot of exactly these roots.
@@ -56,9 +58,18 @@ pub(super) fn latest_scan_id(store: &Store, roots: &[PathBuf]) -> Result<Option<
     // so the newest scan overall is not necessarily one of ours.
     let sql = "SELECT id, scanned_at FROM scans WHERE roots = ?1 ORDER BY id DESC LIMIT 1";
     let read = |row: &Row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?));
-    let found = store.connection.query_row(sql, params![join_roots(roots)], read).optional()?;
+    let found = store.connection.query_row(sql, params![join_paths(roots)], read).optional()?;
 
     Ok(found)
+}
+
+/// Reads the folders one scan could not read.
+fn stored_unreadable(store: &Store, scan_id: i64) -> Result<Vec<PathBuf>> {
+    let sql = "SELECT unreadable FROM scans WHERE id = ?1";
+    let joined: Option<String> = store.connection.query_row(sql, params![scan_id], |row| row.get(0))?;
+    let lines = joined.iter().flat_map(|text| text.lines());
+
+    Ok(lines.map(PathBuf::from).collect())
 }
 
 /// Reads the repositories of one scan.

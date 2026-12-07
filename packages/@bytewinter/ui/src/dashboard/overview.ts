@@ -50,4 +50,6 @@ export type Overview = {
   /** The last scan of each day, oldest first. */
   readonly history: readonly HistoryPoint[];
   readonly sweeps: readonly SweepTotal[];
+  /** Folders the last scan was not allowed to read. */
+  readonly unreadable: readonly string[];
 };

@@ -8,17 +8,18 @@ import { windowControls } from './state/window.js';
 import { Start } from './views/start.component.js';
 
 const { progress, chooseFolder, review, rescan, sweep, sweepRepo, restore, stop, back } = sweepFlow;
-const { openRepo, openSettings, saveSettings, addFolder, removeFolder, pin, unpin } = sweepFlow;
+const { openRepo, openSettings, saveSettings, addFolder, removeFolder, pin, unpin, grantAccess } = sweepFlow;
 const actions = { onOpen: openRepo, onSweep: sweepRepo, onRestore: restore, onPin: pin };
 const folderActions = { onAddFolder: addFolder, onRemoveFolder: removeFolder };
 const settingsActions = { ...folderActions, onSave: saveSettings, onUnpin: unpin, onBack: back };
+
+const dashboardActions = { onSettings: openSettings, onRescan: rescan, onReview: review, onGrantAccess: grantAccess };
 
 type Views = { [Name in View['name']]: (view: Extract<View, { name: Name }>) => ComponentFragment };
 
 const views: Views = {
   start: ({ roots, error }) => Start({ roots, error, onChoose: chooseFolder, onScan: rescan }),
-  dashboard: ({ overview, now, error }) =>
-    Dashboard({ overview, now, error, actions, onSettings: openSettings, onRescan: rescan, onReview: review }),
+  dashboard: ({ overview, now, error }) => Dashboard({ overview, now, error, actions, ...dashboardActions }),
   settings: ({ page, overview, error }) => {
     const form = SettingsForm({ ...page, error, ...settingsActions });
     if (!overview) return form;

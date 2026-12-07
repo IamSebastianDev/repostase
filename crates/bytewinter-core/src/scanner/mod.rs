@@ -7,7 +7,7 @@ mod resolve_paths;
 mod scan_repo;
 mod scan_roots;
 
-pub use find_repos::find_repos;
+pub use find_repos::{Found, find_repos};
 pub use repo_stats::RepoStats;
 pub use resolve_paths::resolve_paths;
 pub use scan_repo::scan_repo;

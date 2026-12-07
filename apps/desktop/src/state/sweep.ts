@@ -189,5 +189,6 @@ export const sweepFlow = {
   rescan: () => void rescan(),
   sweep: (selected: string[]) => void sweep(selected),
   stop: () => void invoke('cancel_job'),
+  grantAccess: () => void invoke('open_privacy_settings'),
   back: () => void back(),
 };

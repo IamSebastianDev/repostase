@@ -30,13 +30,19 @@ pub fn open_store(path: &Path) -> Result<Store> {
 
 // `IF NOT EXISTS` leaves an existing table as it was, so columns added since a
 // database was created have to be added to it here.
+const ADDED_COLUMNS: [(&str, &str, &str); 3] = [
+    ("repo_languages", "comments", "INTEGER"),
+    ("repo_languages", "blanks", "INTEGER"),
+    ("scans", "unreadable", "TEXT"),
+];
+
 fn add_missing_columns(connection: &Connection) -> Result<()> {
-    for column in ["comments", "blanks"] {
-        let sql = "SELECT COUNT(*) FROM pragma_table_info('repo_languages') WHERE name = ?1";
-        let found: i64 = connection.query_row(sql, [column], |row| row.get(0))?;
+    for (table, column, kind) in ADDED_COLUMNS {
+        let sql = "SELECT COUNT(*) FROM pragma_table_info(?1) WHERE name = ?2";
+        let found: i64 = connection.query_row(sql, [table, column], |row| row.get(0))?;
 
         if found == 0 {
-            connection.execute(&format!("ALTER TABLE repo_languages ADD COLUMN {column} INTEGER"), [])?;
+            connection.execute(&format!("ALTER TABLE {table} ADD COLUMN {column} {kind}"), [])?;
         }
     }
 

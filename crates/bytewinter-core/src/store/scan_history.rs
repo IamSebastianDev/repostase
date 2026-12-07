@@ -5,7 +5,7 @@ use rusqlite::{Row, params};
 use serde::Serialize;
 
 use super::open_store::Store;
-use super::save_scan::join_roots;
+use super::save_scan::join_paths;
 
 /// Totals of one stored scan.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -33,7 +33,7 @@ pub fn scan_history(store: &Store, roots: &[PathBuf]) -> Result<Vec<ScanSummary>
 
     // Collecting into a `Result` stops at the first row that cannot be read.
     let mut statement = store.connection.prepare(sql)?;
-    let rows = statement.query_map(params![join_roots(roots)], to_summary)?;
+    let rows = statement.query_map(params![join_paths(roots)], to_summary)?;
     let summaries = rows.collect::<rusqlite::Result<_>>()?;
 
     Ok(summaries)

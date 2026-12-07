@@ -29,19 +29,20 @@ pub fn save_scan(store: &mut Store, report: &ScanReport) -> Result<i64> {
     Ok(scan_id)
 }
 
-/// Writes the roots the way a scan records them.
-pub(super) fn join_roots(roots: &[PathBuf]) -> String {
-    // A line per root is enough: they are only ever compared as a whole, to tell
+/// Writes paths the way a scan records them.
+pub(super) fn join_paths(paths: &[PathBuf]) -> String {
+    // A line per path is enough: roots are only ever compared as a whole, to tell
     // which snapshots belong to the folders chosen now.
-    let roots: Vec<String> = roots.iter().map(|root| root.display().to_string()).collect();
+    let paths: Vec<String> = paths.iter().map(|path| path.display().to_string()).collect();
 
-    roots.join("\n")
+    paths.join("\n")
 }
 
 /// Inserts the scan itself and returns its id.
 fn insert_scan(transaction: &Transaction, report: &ScanReport) -> Result<i64> {
-    let sql = "INSERT INTO scans (scanned_at, roots) VALUES (?1, ?2)";
-    transaction.execute(sql, params![report.scanned_at, join_roots(&report.roots)])?;
+    let sql = "INSERT INTO scans (scanned_at, roots, unreadable) VALUES (?1, ?2, ?3)";
+    let (roots, unreadable) = (join_paths(&report.roots), join_paths(&report.unreadable));
+    transaction.execute(sql, params![report.scanned_at, roots, unreadable])?;
 
     Ok(transaction.last_insert_rowid())
 }
