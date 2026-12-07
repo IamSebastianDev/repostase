@@ -1,10 +1,12 @@
 mod fixtures;
 
 use std::fs;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::scanner::scan_roots;
 use bytewinter_core::store::{open_store, save_scan, scan_history};
-use fixtures::{DAY, rust_project};
+use fixtures::{DAY, git_repo, rust_project};
 use tempfile::tempdir;
 
 #[test]
@@ -16,10 +18,10 @@ fn every_scan_is_kept_as_a_snapshot_for_the_history() {
     let roots = [root.path().to_path_buf()];
     let mut store = open_store(&root.path().join("data/bytewinter.db")).expect("open store");
 
-    let first = scan_roots(&roots).expect("scan");
+    let first = scan_roots(&roots, &Job::unattended()).expect("scan");
     save_scan(&mut store, &first).expect("save");
     rust_project(&root.path().join("three"), now - 50 * DAY);
-    let second = scan_roots(&roots).expect("scan");
+    let second = scan_roots(&roots, &Job::unattended()).expect("scan");
     save_scan(&mut store, &second).expect("save");
 
     let history = scan_history(&store).expect("history");
@@ -38,7 +40,7 @@ fn a_broken_repository_is_reported_without_sinking_the_scan() {
     let broken = root.path().join("broken");
     fs::create_dir_all(broken.join(".git")).expect("fake repository");
 
-    let report = scan_roots(&[root.path().to_path_buf()]).expect("scan");
+    let report = scan_roots(&[root.path().to_path_buf()], &Job::unattended()).expect("scan");
 
     let scanned: Vec<_> = report.repos.iter().map(|repo| repo.path.clone()).collect();
     let failed: Vec<_> = report.failures.iter().map(|failure| failure.path.clone()).collect();
@@ -50,5 +52,20 @@ fn a_broken_repository_is_reported_without_sinking_the_scan() {
 fn an_unavailable_root_fails_the_scan() {
     let root = tempdir().expect("tempdir");
 
-    assert!(scan_roots(&[root.path().join("Volumes/Missing")]).is_err());
+    assert!(scan_roots(&[root.path().join("Volumes/Missing")], &Job::unattended()).is_err());
+}
+
+#[test]
+fn a_cancelled_scan_reports_nothing_rather_than_part_of_the_drive() {
+    let root = tempdir().expect("tempdir");
+    for name in ["one", "two", "three"] {
+        git_repo(&root.path().join(name));
+    }
+
+    // Cancel as soon as the first repository is through.
+    let cancel = AtomicBool::new(false);
+    let stop = |_: Progress| cancel.store(true, Ordering::SeqCst);
+    let job = Job { cancel: &cancel, on_progress: &stop };
+
+    assert!(scan_roots(&[root.path().to_path_buf()], &job).is_err());
 }

@@ -1,12 +1,14 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use rayon::prelude::*;
 
 use super::find_repos::find_repos;
 use super::repo_stats::RepoStats;
 use super::scan_repo::scan_repo;
 use crate::clock::unix_now;
+use crate::job::{Job, Progress};
 
 /// A repository that could not be scanned.
 pub struct ScanFailure {
@@ -31,7 +33,7 @@ impl ScanReport {
 }
 
 /// Scans every repository below the roots, in parallel.
-pub fn scan_roots(roots: &[PathBuf]) -> Result<ScanReport> {
+pub fn scan_roots(roots: &[PathBuf], job: &Job) -> Result<ScanReport> {
     // An unavailable root fails the whole scan (the `?`): a missing volume has to
     // look like an error, never like a drive that holds no repositories anymore.
     let mut paths = Vec::new();
@@ -44,9 +46,28 @@ pub fn scan_roots(roots: &[PathBuf]) -> Result<ScanReport> {
     paths.sort();
     paths.dedup();
 
+    let total = paths.len();
+    let finished = AtomicUsize::new(0);
+    let scan_next = |path: &PathBuf| {
+        if job.is_cancelled() {
+            return None;
+        }
+
+        let outcome = scan_or_report(path);
+        let done = finished.fetch_add(1, Ordering::SeqCst) + 1;
+        (job.on_progress)(Progress { done, total, path });
+        Some(outcome)
+    };
+
     // Repositories are independent of each other, so rayon's `par_iter` spreads
     // them over all CPU cores for free.
-    let outcomes: Vec<_> = paths.par_iter().map(|path| scan_or_report(path)).collect();
+    let outcomes: Vec<_> = paths.par_iter().filter_map(scan_next).collect();
+
+    // A partial report must never exist: saved or planned from, it would read as
+    // repositories that vanished.
+    if job.is_cancelled() {
+        bail!("scan cancelled");
+    }
 
     // A broken repository is only listed as a failure. One bad checkout should not
     // cost the user the results for all the others.

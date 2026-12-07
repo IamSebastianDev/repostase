@@ -1,7 +1,9 @@
 use anyhow::Result;
+use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::store::open_store;
 use bytewinter_core::sweep::{SweepOutcome, SweepRequest, execute_sweep};
 
+use super::cancel_on_interrupt::cancel_on_interrupt;
 use super::prepare_plan::{PlanArgs, PreparedPlan, prepare_plan};
 use super::print_failures::print_failures;
 use super::print_plan::print_plan;
@@ -21,10 +23,21 @@ pub fn sweep(args: PlanArgs, confirmed: bool) -> Result<()> {
 
     let PreparedPlan { roots, store_path, config, plan, now, .. } = prepared;
     let store = open_store(&store_path)?;
-    let outcome = execute_sweep(&store, &SweepRequest { roots: &roots, plan: &plan, config: &config, now })?;
+    let cancel = cancel_on_interrupt()?;
+    let job = Job { cancel: &cancel, on_progress: &print_progress };
+    let request = SweepRequest { roots: &roots, plan: &plan, config: &config, now, job: &job };
+    let outcome = execute_sweep(&store, &request)?;
 
     print_outcome(&outcome);
+    if job.is_cancelled() {
+        println!("Stopped early; the remaining repositories are untouched.");
+    }
     Ok(())
+}
+
+/// Prints each repository as the sweep gets through it.
+fn print_progress(Progress { done, total, path }: Progress) {
+    println!("[{done}/{total}] {}", path.display());
 }
 
 /// Prints what a sweep did.

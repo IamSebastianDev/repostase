@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use super::find_artifacts::{Artifact, KeptArtifact};
 use crate::scanner::RepoStats;
 
-const DAY: i64 = 24 * 60 * 60;
+pub(super) const DAY: i64 = 24 * 60 * 60;
 
 // The safety invariants are deliberately not configurable: settings can make the
 // app more or less eager, never less careful.
@@ -131,7 +131,7 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
 }
 
 /// Returns whether the repository was worked on or restored since `stale_before`.
-fn is_active(repo: &RepoStats, config: &PlanConfig, stale_before: i64) -> bool {
+pub(super) fn is_active(repo: &RepoStats, config: &PlanConfig, stale_before: i64) -> bool {
     // Unknown activity counts as active: a repository without a commit is new work,
     // not an abandoned one. When in doubt, keep.
     let Some(activity) = repo.last_activity else {

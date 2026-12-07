@@ -7,6 +7,7 @@ use super::ecosystem::ALLOWLIST;
 use super::find_artifacts::Artifact;
 use super::is_safe_to_delete::is_safe_to_delete;
 use super::plan_sweep::{Plan, PlanConfig, PlanItem, SkipReason, plan_sweep};
+use crate::job::{Job, Progress};
 use crate::rebuild::rebuild_steps;
 use crate::scanner::scan_repo;
 use crate::store::{LogEntry, Manifest, ManifestArtifact, Store, begin_sweep, log_removal, save_manifest};
@@ -18,6 +19,7 @@ pub struct SweepRequest<'a> {
     pub plan: &'a Plan,
     pub config: &'a PlanConfig,
     pub now: i64,
+    pub job: &'a Job<'a>,
 }
 
 /// A repository or directory the sweep left in place.
@@ -46,8 +48,16 @@ pub fn execute_sweep(store: &Store, request: &SweepRequest) -> Result<SweepOutco
     let sweep_id = begin_sweep(store, request.now)?;
     let mut outcome = SweepOutcome::default();
 
-    for item in &request.plan.items {
+    let total = request.plan.items.len();
+
+    for (index, item) in request.plan.items.iter().enumerate() {
+        // Cancelling takes effect between repositories, so none is left half swept.
+        if request.job.is_cancelled() {
+            break;
+        }
+
         sweep_repo(store, sweep_id, item, request, &mut outcome)?;
+        (request.job.on_progress)(Progress { done: index + 1, total, path: &item.path });
     }
 
     Ok(outcome)

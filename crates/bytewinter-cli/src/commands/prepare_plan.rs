@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use bytewinter_core::clock::unix_now;
+use bytewinter_core::job::Job;
 use bytewinter_core::scanner::{ScanReport, scan_roots};
 use bytewinter_core::store::{default_store_path, open_store, restore_times};
 use bytewinter_core::sweep::{Plan, PlanConfig, plan_sweep};
@@ -40,7 +41,7 @@ pub fn prepare_plan(args: PlanArgs) -> Result<PreparedPlan> {
     let roots = resolve_paths(&args.roots)?;
     let store_path = args.db.map_or_else(default_store_path, Ok)?;
     let now = unix_now();
-    let report = scan_roots(&roots)?;
+    let report = scan_roots(&roots, &Job::unattended())?;
 
     let restored_at = previous_restores(&store_path)?;
     let config = PlanConfig { stale_after_days: args.stale_days, restored_at, ..PlanConfig::default() };

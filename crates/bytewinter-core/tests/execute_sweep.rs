@@ -1,10 +1,12 @@
 mod fixtures;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use bytewinter_core::scanner::scan_roots;
-use bytewinter_core::store::{Store, open_store, pending_manifest, sweep_log};
-use bytewinter_core::sweep::{Plan, PlanConfig, SweepRequest, execute_sweep, plan_sweep};
+use bytewinter_core::job::{Job, Progress};
+use bytewinter_core::scanner::{scan_repo, scan_roots};
+use bytewinter_core::store::{Store, open_store, pending_manifest, sweep_log, swept_repos};
+use bytewinter_core::sweep::{Plan, PlanConfig, RepoState, SweepRequest, execute_sweep, plan_sweep, repo_state};
 use fixtures::{DAY, age_files, pushed_clone, rust_project, set_mtime, symlink_dir, write_file};
 use tempfile::{TempDir, tempdir};
 
@@ -23,14 +25,14 @@ fn stale_project() -> (TempDir, PathBuf, PathBuf, Store) {
 }
 
 fn review(root: &Path) -> Plan {
-    let report = scan_roots(&[root.to_path_buf()]).expect("scan");
+    let report = scan_roots(&[root.to_path_buf()], &Job::unattended()).expect("scan");
 
     plan_sweep(&report.repos, &PlanConfig::default(), NOW)
 }
 
 fn sweep(store: &Store, roots: &[PathBuf], plan: &Plan) -> bytewinter_core::sweep::SweepOutcome {
     let config = PlanConfig::default();
-    let request = SweepRequest { roots, plan, config: &config, now: NOW };
+    let request = SweepRequest { roots, plan, config: &config, now: NOW, job: &Job::unattended() };
 
     execute_sweep(store, &request).expect("sweep")
 }
@@ -126,4 +128,41 @@ fn does_not_follow_symlinks_inside_build_output() {
 
     assert!(!repo.join("target").exists());
     assert!(elsewhere.join("precious.txt").exists());
+}
+
+#[test]
+fn a_swept_repository_says_so_until_its_build_output_is_back() {
+    let (_sandbox, root, repo, store) = stale_project();
+    let state = || {
+        let stats = scan_repo(&repo).expect("scan");
+        repo_state(&stats, &PlanConfig::default(), &swept_repos(&store).expect("read"), NOW)
+    };
+
+    let before = state();
+    sweep(&store, std::slice::from_ref(&root), &review(&root));
+    let swept = state();
+    write_file(&repo.join("target/debug/demo"), "built by hand\n");
+    let rebuilt = state();
+
+    assert_eq!([before, swept], [RepoState::Stale, RepoState::Swept]);
+    assert_ne!(rebuilt, RepoState::Swept);
+}
+
+#[test]
+fn cancelling_stops_between_repositories() {
+    let (_sandbox, root, repo, store) = stale_project();
+    let second = rust_project(&root.join("tool"), NOW - 200 * DAY);
+    let plan = review(&root);
+
+    // Cancel as soon as the first repository is through.
+    let cancel = AtomicBool::new(false);
+    let stop = |_: Progress| cancel.store(true, Ordering::SeqCst);
+    let job = Job { cancel: &cancel, on_progress: &stop };
+    let config = PlanConfig::default();
+    let request = SweepRequest { roots: &[root], plan: &plan, config: &config, now: NOW, job: &job };
+    let outcome = execute_sweep(&store, &request).expect("sweep");
+
+    assert_eq!(outcome.removed.len(), 1);
+    let untouched = [repo, second].iter().filter(|path| path.join("target").exists()).count();
+    assert_eq!(untouched, 1);
 }

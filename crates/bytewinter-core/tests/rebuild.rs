@@ -3,6 +3,7 @@ mod fixtures;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use bytewinter_core::job::Job;
 use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, RebuildStep, StepStatus};
 use bytewinter_core::rebuild::{rebuild_repo, rebuild_steps, run_step};
 use bytewinter_core::scanner::scan_repo;
@@ -22,7 +23,9 @@ fn swept_project() -> (TempDir, PathBuf, Store) {
     let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &config, NOW);
 
     let roots = [sandbox.path().join("repos")];
-    execute_sweep(&store, &SweepRequest { roots: &roots, plan: &plan, config: &config, now: NOW }).expect("sweep");
+    let job = Job::unattended();
+    let request = SweepRequest { roots: &roots, plan: &plan, config: &config, now: NOW, job: &job };
+    execute_sweep(&store, &request).expect("sweep");
     assert!(!repo.join("target").exists());
 
     (sandbox, repo, store)

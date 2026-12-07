@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -64,4 +64,14 @@ pub fn restore_times(store: &Store) -> Result<HashMap<PathBuf, i64>> {
     let times = rows.collect::<rusqlite::Result<_>>()?;
 
     Ok(times)
+}
+
+/// Returns the repositories with a sweep that has not been restored.
+pub fn swept_repos(store: &Store) -> Result<HashSet<PathBuf>> {
+    let sql = "SELECT DISTINCT repo_path FROM manifests WHERE restored_at IS NULL";
+    let mut statement = store.connection.prepare(sql)?;
+    let rows = statement.query_map([], |row| row.get::<_, String>(0).map(PathBuf::from))?;
+    let repos = rows.collect::<rusqlite::Result<_>>()?;
+
+    Ok(repos)
 }

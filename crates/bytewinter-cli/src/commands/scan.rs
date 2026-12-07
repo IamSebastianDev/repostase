@@ -1,9 +1,12 @@
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use anyhow::Result;
 use bytewinter_core::clock::unix_now;
+use bytewinter_core::job::Job;
 use bytewinter_core::scanner::{RepoStats, ScanReport, scan_roots};
-use bytewinter_core::store::{default_store_path, open_store, save_scan};
+use bytewinter_core::store::{default_store_path, open_store, restore_times, save_scan, swept_repos};
+use bytewinter_core::sweep::{PlanConfig, RepoState, repo_state};
 
 use super::print_failures::print_failures;
 use super::resolve_paths::resolve_paths;
@@ -17,13 +20,14 @@ pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
 
     // We scan before opening the database: if a root is unavailable we stop here and
     // leave no trace.
-    let report = scan_roots(&resolve_paths(roots)?)?;
+    let report = scan_roots(&resolve_paths(roots)?, &Job::unattended())?;
     let mut store = open_store(&store_path)?;
     save_scan(&mut store, &report)?;
 
     print_summary(&report);
     println!("Snapshot saved to {}\n", store_path.display());
-    print_repos(&report);
+    let config = PlanConfig { restored_at: restore_times(&store)?, ..PlanConfig::default() };
+    print_repos(&report, &config, &swept_repos(&store)?);
     print_failures(&report.failures);
     Ok(())
 }
@@ -37,7 +41,7 @@ fn print_summary(report: &ScanReport) {
 }
 
 /// Prints one line per repository, most reclaimable first.
-fn print_repos(report: &ScanReport) {
+fn print_repos(report: &ScanReport, config: &PlanConfig, swept: &HashSet<PathBuf>) {
     let mut repos: Vec<&RepoStats> = report.repos.iter().collect();
     repos.sort_by(|a, b| b.sizes.regenerable.cmp(&a.sizes.regenerable).then_with(|| a.path.cmp(&b.path)));
 
@@ -47,7 +51,19 @@ fn print_repos(report: &ScanReport) {
         let total = format_bytes(repo.sizes.total());
         let age = format_age(repo.last_activity, now);
 
+        let state = describe(repo_state(repo, config, swept, now));
+
         // The `>10` and `>14` right-align the values, so the columns line up.
-        println!("{reclaimable:>10} reclaimable  {total:>10} total  {age:>14}  {}", repo.path.display());
+        println!("{reclaimable:>10} reclaimable  {total:>10} total  {age:>14}  {state:<6}  {}", repo.path.display());
+    }
+}
+
+/// Names a repository state.
+fn describe(state: RepoState) -> &'static str {
+    match state {
+        RepoState::Active => "active",
+        RepoState::Stale => "stale",
+        RepoState::Pinned => "pinned",
+        RepoState::Swept => "swept",
     }
 }

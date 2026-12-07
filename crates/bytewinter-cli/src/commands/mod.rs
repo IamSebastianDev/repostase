@@ -1,6 +1,7 @@
 //! One module per subcommand. They only call the core and print; anything that
 //! decides something belongs in the core, where the app can use it too.
 
+mod cancel_on_interrupt;
 mod plan;
 mod prepare_plan;
 mod print_failures;
