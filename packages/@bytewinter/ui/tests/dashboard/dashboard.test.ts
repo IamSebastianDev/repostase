@@ -144,6 +144,7 @@ test('a column header orders the repositories, and again the other way round', a
 
   header().click();
   await expect.poll(names).toEqual(ascending);
+  expect(header().parentElement!.dataset['sorted']).toBe('up');
 
   header().click();
   await expect.poll(names).toEqual(ascending.toReversed());

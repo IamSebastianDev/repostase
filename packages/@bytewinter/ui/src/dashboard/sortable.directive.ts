@@ -17,7 +17,6 @@ const compare = ({ column, descending }: TableSort) => {
 // header with a `data-order` button orders the rows by their cells' `data-value`.
 /** Lets the headers of a table sort its rows. */
 export const sortable = createDirective<HTMLTableElement>((table) => {
-  const headers = [...table.tHead!.rows[0]!.cells];
   let rows: HTMLTableRowElement[] = [];
 
   const apply = (sort: TableSort) => {
@@ -25,7 +24,7 @@ export const sortable = createDirective<HTMLTableElement>((table) => {
     if (rows.length === 0) rows = [...table.tBodies[0]!.rows];
     table.tBodies[0]!.append(...rows.toSorted(compare(sort)));
 
-    for (const [column, header] of headers.entries()) {
+    for (const [column, header] of [...table.tHead!.rows[0]!.cells].entries()) {
       const direction = sort.descending ? 'down' : 'up';
       if (column === sort.column) header.dataset['sorted'] = direction;
       else delete header.dataset['sorted'];
