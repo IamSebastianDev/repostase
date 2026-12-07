@@ -18,6 +18,8 @@ pub struct StoredRepo {
     pub files: u64,
     pub lines: u64,
     pub has_build_output: bool,
+    /// Kinds of build output found, such as "Rust".
+    pub ecosystems: Vec<String>,
 }
 
 /// Lines of one language across all repositories.
@@ -57,7 +59,7 @@ pub fn latest_scan(store: &Store, roots: &[PathBuf]) -> Result<Option<StoredScan
 /// Reads the repositories of one scan.
 fn stored_repos(store: &Store, scan_id: i64) -> Result<Vec<StoredRepo>> {
     let sql = "SELECT path, last_activity, git_bytes, source_bytes, other_bytes, regenerable_bytes, files, lines,
-            EXISTS (SELECT 1 FROM repo_artifacts AS artifact
+            (SELECT GROUP_CONCAT(DISTINCT ecosystem) FROM repo_artifacts AS artifact
                 WHERE artifact.scan_id = repo_stats.scan_id AND artifact.repo_id = repo_stats.repo_id)
         FROM repo_stats JOIN repos ON repos.id = repo_stats.repo_id
         WHERE repo_stats.scan_id = ?1
@@ -76,13 +78,19 @@ fn to_repo(row: &Row) -> rusqlite::Result<StoredRepo> {
     let bytes = |column: usize| row.get::<_, i64>(column).map(|value| value as u64);
     let sizes = SizeBreakdown { git: bytes(2)?, source: bytes(3)?, other: bytes(4)?, regenerable: bytes(5)? };
 
+    // SQLite hands the kinds over as one comma separated string, or nothing.
+    let joined: Option<String> = row.get(8)?;
+    let mut ecosystems: Vec<String> = joined.iter().flat_map(|names| names.split(',')).map(str::to_owned).collect();
+    ecosystems.sort();
+
     Ok(StoredRepo {
         path: PathBuf::from(row.get::<_, String>(0)?),
         last_activity: row.get(1)?,
         sizes,
         files: bytes(6)?,
         lines: bytes(7)?,
-        has_build_output: row.get(8)?,
+        has_build_output: joined.is_some(),
+        ecosystems,
     })
 }
 

@@ -54,6 +54,12 @@ fn the_dashboard_follows_what_a_sweep_changed() {
     assert_eq!(rows(&before), [new.clone(), ("old".to_owned(), RepoState::Stale, true)]);
     assert_eq!(rows(&after), [new, ("old".to_owned(), RepoState::Swept, false)]);
     assert!(!after.languages.is_empty());
+
+    // What the sweep freed is counted, and the kinds of build output are named.
+    assert_eq!(before.reclaimed_bytes, 0);
+    assert!(after.reclaimed_bytes > 0);
+    let kinds: Vec<_> = before.repos.iter().map(|repo| repo.stats.ecosystems.join(",")).collect();
+    assert_eq!(kinds, ["Rust", "Rust"]);
 }
 
 #[test]

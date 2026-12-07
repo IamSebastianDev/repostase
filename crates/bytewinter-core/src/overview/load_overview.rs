@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use anyhow::Result;
 use serde::Serialize;
 
-use crate::store::{Store, StoredLanguage, StoredRepo, latest_scan, load_roots, restore_times, swept_repos};
+use crate::store::{Store, StoredLanguage, StoredRepo, latest_scan, load_roots};
+use crate::store::{reclaimed_bytes, restore_times, swept_repos};
 use crate::sweep::{PlanConfig, RepoFacts, RepoState, state_of};
 
 /// A repository with where it stands.
@@ -24,6 +25,8 @@ pub struct Overview {
     pub stale_after_days: i64,
     pub repos: Vec<OverviewRepo>,
     pub languages: Vec<StoredLanguage>,
+    /// Bytes freed by every sweep so far.
+    pub reclaimed_bytes: u64,
 }
 
 /// Returns the overview of the chosen folders, `None` before their first scan.
@@ -47,5 +50,8 @@ pub fn load_overview(store: &Store, now: i64) -> Result<Option<Overview>> {
     let repos = scan.repos.into_iter().map(judge).collect();
     let (scanned_at, languages) = (scan.scanned_at, scan.languages);
 
-    Ok(Some(Overview { roots, scanned_at, stale_after_days: config.stale_after_days, repos, languages }))
+    let reclaimed_bytes = reclaimed_bytes(store)?;
+    let stale_after_days = config.stale_after_days;
+
+    Ok(Some(Overview { roots, scanned_at, stale_after_days, repos, languages, reclaimed_bytes }))
 }

@@ -20,4 +20,4 @@ pub use roots::{load_roots, save_roots};
 pub use save_rescan::save_rescan;
 pub use save_scan::save_scan;
 pub use scan_history::{ScanSummary, scan_history};
-pub use sweep_log::{LogEntry, begin_sweep, log_removal, sweep_log};
+pub use sweep_log::{LogEntry, begin_sweep, log_removal, reclaimed_bytes, sweep_log};
