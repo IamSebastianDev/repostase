@@ -87,7 +87,7 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 ## 8. UI (see mockups)
 
 1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
-2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys): neutral greys, one accent, light and dark following the system.
+2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys), in black, white and greys, light and dark following the system. Colour is left to warnings and the window buttons.
    - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, History, Settings.
    - Overview, shown first: scan folders and time, Rescan, the sweep button, and ring charts of disk space (stale build output, active build output, other ignored, `.git`, source), repository states, build output by repository and languages by LOC, each with a legend that leads on.
    - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin, with the sweep button above and the disk space bar below.

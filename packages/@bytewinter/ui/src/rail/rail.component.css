@@ -9,7 +9,7 @@
 
   & label,
   & button {
-    @apply text-ink relative flex min-h-9 shrink-0 items-center gap-3 rounded-md border-0 bg-transparent px-2.5 text-left text-sm;
+    @apply text-ink flex min-h-9 shrink-0 items-center gap-3 rounded-md border-0 bg-transparent px-2.5 text-left text-sm;
 
     &:hover {
       @apply bg-selection;
@@ -18,13 +18,7 @@
 
   & label:has(input:checked),
   & button[data-current] {
-    @apply bg-selection;
-
-    /* The mark of the picked entry: a short bar in the accent at its left edge. */
-    &::before {
-      @apply bg-primary absolute inset-y-2 left-0 w-0.75 rounded-full;
-      content: '';
-    }
+    @apply bg-selection font-medium;
   }
 
   & label:has(input:focus-visible) {

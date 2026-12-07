@@ -3,9 +3,8 @@
 .home {
   @apply flex flex-col px-6 pb-8;
 
-  /* The title stands on a tint that fades into the page. */
   & > header {
-    @apply from-hero -mx-6 flex flex-wrap items-end gap-3 bg-linear-to-b to-transparent px-6 pt-6 pb-2;
+    @apply flex flex-wrap items-end gap-3 pt-6 pb-2;
 
     & h2 {
       @apply mt-0 mb-1 text-2xl font-semibold;
