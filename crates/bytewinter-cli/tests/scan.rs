@@ -6,33 +6,27 @@ use std::time::{Duration, UNIX_EPOCH};
 use bytewinter_core::store::{open_store, scan_history};
 use tempfile::tempdir;
 
+// These tests run the real binary, the way a user would. Only that proves the
+// arguments, the exit codes and the printed report work together.
+
 const LONG_AGO: u64 = 1_577_836_800; // 2020-01-01
 
+// A fixed identity and no signing, so commits work on a machine (or CI runner)
+// with any git configuration, or none.
+const IDENTITY: [&str; 6] = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
+
 fn git(repo: &Path, envs: &[(&str, &str)], args: &[&str]) {
-    let status = Command::new("git")
-        .current_dir(repo)
-        .envs(envs.iter().copied())
-        .args([
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .status()
-        .expect("run git");
+    let mut command = Command::new("git");
+    command.current_dir(repo).envs(envs.iter().copied()).args(IDENTITY).args(args);
+
+    let status = command.status().expect("run git");
     assert!(status.success(), "git {args:?} failed");
 }
 
 /// A Rust project last touched in 2020, with build output in `target/`.
 fn stale_rust_project(path: &Path) {
     let date = format!("{LONG_AGO} +0000");
-    let dated = [
-        ("GIT_AUTHOR_DATE", date.as_str()),
-        ("GIT_COMMITTER_DATE", date.as_str()),
-    ];
+    let dated = [("GIT_AUTHOR_DATE", date.as_str()), ("GIT_COMMITTER_DATE", date.as_str())];
     fs::create_dir_all(path.join("src")).expect("create project");
     git(path, &[], &["init", "--quiet"]);
     fs::write(path.join("Cargo.toml"), "[package]\nname = \"demo\"\n").expect("write");
@@ -43,27 +37,28 @@ fn stale_rust_project(path: &Path) {
 
     fs::create_dir_all(path.join("target/debug")).expect("create target");
     fs::write(path.join("target/debug/demo"), vec![0u8; 128 * 1024]).expect("write");
-    for file in [
-        "Cargo.toml",
-        "src/main.rs",
-        ".gitignore",
-        "target/debug/demo",
-    ] {
-        let handle = OpenOptions::new()
-            .write(true)
-            .open(path.join(file))
-            .expect("open");
-        handle
-            .set_modified(UNIX_EPOCH + Duration::from_secs(LONG_AGO))
-            .expect("set mtime");
+    // Committing in the past is not enough: activity also looks at file mtimes.
+    for file in ["Cargo.toml", "src/main.rs", ".gitignore", "target/debug/demo"] {
+        set_long_ago(&path.join(file));
     }
 }
 
+fn set_long_ago(file: &Path) {
+    let handle = OpenOptions::new().write(true).open(file).expect("open");
+    let then = UNIX_EPOCH + Duration::from_secs(LONG_AGO);
+
+    handle.set_modified(then).expect("set mtime");
+}
+
+fn text(path: &Path) -> &str {
+    path.to_str().expect("utf8 path")
+}
+
 fn bytewinter(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_bytewinter"))
-        .args(args)
-        .output()
-        .expect("run bytewinter")
+    // Cargo builds the binary before the tests and tells us where it is.
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bytewinter"));
+
+    command.args(args).output().expect("run bytewinter")
 }
 
 #[test]
@@ -72,18 +67,9 @@ fn scan_stores_a_snapshot_and_reports_what_can_be_reclaimed() {
     stale_rust_project(&root.path().join("demo"));
     let db = root.path().join("data/bytewinter.db");
 
-    let output = bytewinter(&[
-        "scan",
-        "--db",
-        db.to_str().expect("utf8"),
-        root.path().to_str().expect("utf8"),
-    ]);
+    let output = bytewinter(&["scan", "--db", text(&db), text(root.path())]);
 
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Scanned 1 repositories"), "{stdout}");
     let history = scan_history(&open_store(&db).expect("open store")).expect("history");
@@ -96,18 +82,12 @@ fn plan_lists_the_folders_a_sweep_would_remove_and_deletes_nothing() {
     let root = tempdir().expect("tempdir");
     stale_rust_project(&root.path().join("demo"));
 
-    let output = bytewinter(&["plan", root.path().to_str().expect("utf8")]);
+    let output = bytewinter(&["plan", text(root.path())]);
 
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        stdout.contains("in 1 repositories") && stdout.contains("target/"),
-        "{stdout}"
-    );
+    assert!(stdout.contains("in 1 repositories") && stdout.contains("target/"), "{stdout}");
+    // The dry run's promise, checked on disk.
     assert!(root.path().join("demo/target/debug/demo").exists());
 }
 
@@ -115,10 +95,9 @@ fn plan_lists_the_folders_a_sweep_would_remove_and_deletes_nothing() {
 fn an_unavailable_root_is_an_error() {
     let root = tempdir().expect("tempdir");
 
-    let output = bytewinter(&[
-        "plan",
-        root.path().join("Volumes/Missing").to_str().expect("utf8"),
-    ]);
+    let missing = root.path().join("Volumes/Missing");
+
+    let output = bytewinter(&["plan", text(&missing)]);
 
     assert!(!output.status.success());
 }

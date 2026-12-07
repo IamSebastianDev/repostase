@@ -5,19 +5,15 @@ use std::path::PathBuf;
 
 use bytewinter_core::scanner::{RepoStats, scan_repo};
 use bytewinter_core::sweep::{PlanConfig, SkipReason, plan_sweep};
-use fixtures::{
-    DAY, age_files, commit_all, git, git_repo, rust_project, set_mtime, symlink_dir, write_file,
-};
+use fixtures::{DAY, age_files, commit_all, git, git_repo, rust_project, set_mtime, symlink_dir, write_file};
 use tempfile::tempdir;
 
+// A fixed "now". Ages are written relative to it, so the results do not depend on
+// the day the tests run.
 const NOW: i64 = 1_800_000_000;
 
 fn artifact_paths(stats: &RepoStats) -> Vec<PathBuf> {
-    stats
-        .artifacts
-        .iter()
-        .map(|artifact| artifact.path.clone())
-        .collect()
+    stats.artifacts.iter().map(|artifact| artifact.path.clone()).collect()
 }
 
 #[test]
@@ -26,25 +22,13 @@ fn finds_build_output_next_to_its_marker() {
     let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
     write_file(&repo.join("web/package.json"), "{}\n");
     write_file(&repo.join(".gitignore"), "target/\nnode_modules/\n");
-    write_file(
-        &repo.join("web/node_modules/left-pad/index.js"),
-        "module.exports = 1;\n",
-    );
+    write_file(&repo.join("web/node_modules/left-pad/index.js"), "module.exports = 1;\n");
 
     let stats = scan_repo(&repo).expect("scan");
 
-    assert_eq!(
-        artifact_paths(&stats),
-        [PathBuf::from("target"), PathBuf::from("web/node_modules")]
-    );
-    assert_eq!(
-        stats.sizes.regenerable,
-        stats
-            .artifacts
-            .iter()
-            .map(|artifact| artifact.bytes)
-            .sum::<u64>()
-    );
+    assert_eq!(artifact_paths(&stats), [PathBuf::from("target"), PathBuf::from("web/node_modules")]);
+    let artifact_bytes: u64 = stats.artifacts.iter().map(|artifact| artifact.bytes).sum();
+    assert_eq!(stats.sizes.regenerable, artifact_bytes);
     assert!(stats.sizes.regenerable >= 64 * 1024);
 }
 
@@ -122,27 +106,14 @@ fn reports_history_and_local_only_work() {
 fn counts_code_without_build_output() {
     let root = tempdir().expect("tempdir");
     let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
-    write_file(
-        &repo.join("target/debug/generated.rs"),
-        "fn generated() {}\nfn more() {}\n",
-    );
+    write_file(&repo.join("target/debug/generated.rs"), "fn generated() {}\nfn more() {}\n");
 
     let stats = scan_repo(&repo).expect("scan");
 
-    let rust = stats
-        .languages
-        .iter()
-        .find(|language| language.name == "Rust")
-        .expect("Rust");
+    let rust = stats.languages.iter().find(|language| language.name == "Rust").expect("Rust");
     assert_eq!((rust.files, rust.lines), (1, 3));
-    assert_eq!(
-        stats.lines(),
-        stats
-            .languages
-            .iter()
-            .map(|language| language.lines)
-            .sum::<u64>()
-    );
+    let language_lines: u64 = stats.languages.iter().map(|language| language.lines).sum();
+    assert_eq!(stats.lines(), language_lines);
 }
 
 #[test]
@@ -156,9 +127,7 @@ fn plans_the_sweep_of_a_stale_repository_and_keeps_uncommitted_work() {
     let plan = plan_sweep(&[stats], &PlanConfig::default(), NOW);
 
     assert!(plan.skipped.is_empty());
-    let [item] = plan.items.as_slice() else {
-        panic!("one repository is planned")
-    };
+    let [item] = plan.items.as_slice() else { panic!("one repository is planned") };
     assert_eq!(item.path, repo);
     assert_eq!(item.kept_uncommitted_files, 1);
     assert_eq!(plan.reclaimable_bytes(), item.bytes);
@@ -171,23 +140,14 @@ fn skips_repositories_that_must_not_be_touched() {
     let pinned = rust_project(&root.path().join("pinned"), NOW - 200 * DAY);
     let building = rust_project(&root.path().join("building"), NOW - 200 * DAY);
     set_mtime(&building.join("target/debug/demo"), NOW - 60);
-    let repos: Vec<_> = [&active, &pinned, &building]
-        .iter()
-        .map(|path| scan_repo(path).expect("scan"))
-        .collect();
-    let config = PlanConfig {
-        pinned: HashSet::from([pinned.clone()]),
-        ..PlanConfig::default()
-    };
+    let paths = [&active, &pinned, &building];
+    let repos: Vec<_> = paths.iter().map(|path| scan_repo(path).expect("scan")).collect();
+    let config = PlanConfig { pinned: HashSet::from([pinned.clone()]), ..PlanConfig::default() };
 
     let plan = plan_sweep(&repos, &config, NOW);
 
     assert!(plan.items.is_empty());
-    let reasons: Vec<_> = plan
-        .skipped
-        .iter()
-        .map(|skipped| (skipped.path.clone(), skipped.reason))
-        .collect();
+    let reasons: Vec<_> = plan.skipped.iter().map(|skipped| (skipped.path.clone(), skipped.reason)).collect();
     assert_eq!(reasons.len(), 3);
     assert!(reasons.contains(&(active, SkipReason::Active)));
     assert!(reasons.contains(&(pinned, SkipReason::Pinned)));
@@ -202,11 +162,7 @@ fn a_repository_without_artifacts_has_nothing_to_plan() {
     commit_all(&repo, NOW - 300 * DAY);
     age_files(&repo, NOW - 300 * DAY);
 
-    let plan = plan_sweep(
-        &[scan_repo(&repo).expect("scan")],
-        &PlanConfig::default(),
-        NOW,
-    );
+    let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &PlanConfig::default(), NOW);
 
     assert!(plan.items.is_empty() && plan.skipped.is_empty());
 }
@@ -222,18 +178,12 @@ fn a_repository_leaves_the_repositories_inside_it_to_themselves() {
     let parent_stats = scan_repo(&parent).expect("scan parent");
     let child_stats = scan_repo(&child).expect("scan child");
 
-    assert!(
-        parent_stats.artifacts.is_empty(),
-        "the child's target/ belongs to the child"
-    );
+    assert!(parent_stats.artifacts.is_empty(), "the child's target/ belongs to the child");
     assert_eq!(
         parent_stats.sizes.total(),
         parent_stats.sizes.git + parent_stats.sizes.source + parent_stats.sizes.other
     );
-    assert!(
-        parent_stats.sizes.other < child_stats.sizes.total(),
-        "the child's files are not the parent's"
-    );
+    assert!(parent_stats.sizes.other < child_stats.sizes.total(), "the child's files are not the parent's");
     assert_eq!(parent_stats.files, 0);
     assert_eq!(artifact_paths(&child_stats), [PathBuf::from("target")]);
 }
@@ -247,18 +197,9 @@ fn a_repository_without_any_commit_is_never_swept() {
     write_file(&repo.join("target/debug/fresh"), "build output\n");
     age_files(&repo, NOW - 400 * DAY);
 
-    let plan = plan_sweep(
-        &[scan_repo(&repo).expect("scan")],
-        &PlanConfig::default(),
-        NOW,
-    );
+    let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &PlanConfig::default(), NOW);
 
     assert!(plan.items.is_empty());
-    assert_eq!(
-        plan.skipped
-            .iter()
-            .map(|skipped| skipped.reason)
-            .collect::<Vec<_>>(),
-        [SkipReason::Active]
-    );
+    let reasons: Vec<_> = plan.skipped.iter().map(|skipped| skipped.reason).collect();
+    assert_eq!(reasons, [SkipReason::Active]);
 }

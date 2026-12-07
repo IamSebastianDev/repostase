@@ -1,5 +1,4 @@
-use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use rayon::prelude::*;
@@ -9,8 +8,7 @@ use super::repo_stats::RepoStats;
 use super::scan_repo::scan_repo;
 use crate::clock::unix_now;
 
-/// A repository that could not be scanned. One broken repository must not
-/// sink a scan of fifty-eight, so failures are reported next to the results.
+/// A repository that could not be scanned.
 pub struct ScanFailure {
     pub path: PathBuf,
     pub error: String,
@@ -30,46 +28,41 @@ impl ScanReport {
     }
 }
 
-/// Scans every repository below the roots, in parallel.
+/// Scans every repository below the roots.
 ///
-/// An unavailable root fails the whole scan: a missing volume has to look like
-/// an error, never like a drive that suddenly holds no repositories.
+/// An unavailable root fails the whole scan (the `?` below): a missing volume has
+/// to look like an error, never like a drive that suddenly holds no repositories.
+/// A single broken repository, on the other hand, is only listed as a failure.
+/// One bad checkout should not cost the user the results for all the others.
 pub fn scan_roots(roots: &[PathBuf]) -> Result<ScanReport> {
-    let mut paths = roots
-        .iter()
-        .map(|root| find_repos(root))
-        .collect::<io::Result<Vec<_>>>()?
-        .concat();
+    let mut paths = Vec::new();
+    for root in roots {
+        paths.extend(find_repos(root)?);
+    }
 
-    // Overlapping roots would scan, and later count, a repository twice.
+    // Overlapping roots would scan, and later count, a repository twice. `dedup`
+    // only removes neighbouring duplicates, hence the sort first.
     paths.sort();
     paths.dedup();
 
-    let outcomes: Vec<_> = paths
-        .par_iter()
-        .map(|path| {
-            scan_repo(path).map_err(|error| ScanFailure {
-                path: path.clone(),
-                error: format!("{error:#}"),
-            })
-        })
-        .collect();
+    // `par_iter` comes from rayon and spreads the repositories over all CPU cores.
+    // They are independent of each other, so this is a free speed-up.
+    let outcomes: Vec<_> = paths.par_iter().map(|path| scan_or_report(path)).collect();
 
-    let (repos, failures) =
-        outcomes
-            .into_iter()
-            .fold((vec![], vec![]), |(mut repos, mut failures), outcome| {
-                match outcome {
-                    Ok(repo) => repos.push(repo),
-                    Err(failure) => failures.push(failure),
-                }
-                (repos, failures)
-            });
+    let mut repos = Vec::new();
+    let mut failures = Vec::new();
+    for outcome in outcomes {
+        match outcome {
+            Ok(repo) => repos.push(repo),
+            Err(failure) => failures.push(failure),
+        }
+    }
 
-    Ok(ScanReport {
-        roots: roots.to_vec(),
-        scanned_at: unix_now(),
-        repos,
-        failures,
-    })
+    Ok(ScanReport { roots: roots.to_vec(), scanned_at: unix_now(), repos, failures })
+}
+
+/// Scans one repository, attaching its path to whatever goes wrong.
+fn scan_or_report(path: &Path) -> Result<RepoStats, ScanFailure> {
+    // `{error:#}` prints the whole chain of causes, not just the outermost one.
+    scan_repo(path).map_err(|error| ScanFailure { path: path.to_path_buf(), error: format!("{error:#}") })
 }

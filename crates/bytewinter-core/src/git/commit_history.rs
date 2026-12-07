@@ -10,21 +10,27 @@ pub struct CommitHistory {
     pub branches: u64,
 }
 
-/// Reads the history facts. A repository without commits is valid, not an
-/// error, so the commands that fail on an unborn HEAD fall back to "nothing".
+/// Reads the history facts.
+///
+/// This deliberately cannot fail. A repository right after `git init` has no HEAD
+/// commit, and git reports that as an error. For us it is a perfectly valid state,
+/// so every failure here reads as "there is nothing yet".
 pub fn commit_history(repo: &Path) -> CommitHistory {
-    let text = |args: &[&str]| {
-        run_git(repo, args)
-            .ok()
-            .map(|stdout| String::from_utf8_lossy(&stdout).trim().to_owned())
-    };
+    let head_time = git_text(repo, &["log", "-1", "--format=%ct"]);
+    let commit_count = git_text(repo, &["rev-list", "--count", "HEAD"]);
+    // One line per local branch. The line content is irrelevant, we only count.
+    let branch_lines = git_text(repo, &["for-each-ref", "--format=x", "refs/heads"]);
 
     CommitHistory {
-        last_commit: text(&["log", "-1", "--format=%ct"]).and_then(|time| time.parse().ok()),
-        commits: text(&["rev-list", "--count", "HEAD"])
-            .and_then(|count| count.parse().ok())
-            .unwrap_or(0),
-        branches: text(&["for-each-ref", "--format=x", "refs/heads"])
-            .map_or(0, |refs| refs.lines().count() as u64),
+        last_commit: head_time.and_then(|time| time.parse().ok()),
+        commits: commit_count.and_then(|count| count.parse().ok()).unwrap_or(0),
+        branches: branch_lines.map_or(0, |lines| lines.lines().count() as u64),
     }
+}
+
+/// Git output as trimmed text, or `None` if the command failed.
+fn git_text(repo: &Path, args: &[&str]) -> Option<String> {
+    let stdout = run_git(repo, args).ok()?;
+
+    Some(String::from_utf8_lossy(&stdout).trim().to_owned())
 }

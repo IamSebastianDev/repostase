@@ -23,10 +23,8 @@ fn every_scan_is_kept_as_a_snapshot_for_the_history() {
     save_scan(&mut store, &second).expect("save");
 
     let history = scan_history(&store).expect("history");
-    assert_eq!(
-        history.iter().map(|point| point.repos).collect::<Vec<_>>(),
-        [2, 3]
-    );
+    let repo_counts: Vec<_> = history.iter().map(|point| point.repos).collect();
+    assert_eq!(repo_counts, [2, 3]);
     assert_eq!(history[1].regenerable_bytes, second.reclaimable_bytes());
     assert!(history[1].total_bytes > history[0].total_bytes);
 }
@@ -35,27 +33,17 @@ fn every_scan_is_kept_as_a_snapshot_for_the_history() {
 fn a_broken_repository_is_reported_without_sinking_the_scan() {
     let root = tempdir().expect("tempdir");
     let good = rust_project(&root.path().join("good"), 1_600_000_000);
+    // An empty `.git` folder looks like a repository to the scanner, but git
+    // refuses to work with it: a stand-in for a corrupted checkout.
     let broken = root.path().join("broken");
     fs::create_dir_all(broken.join(".git")).expect("fake repository");
 
     let report = scan_roots(&[root.path().to_path_buf()]).expect("scan");
 
-    assert_eq!(
-        report
-            .repos
-            .iter()
-            .map(|repo| repo.path.clone())
-            .collect::<Vec<_>>(),
-        [good]
-    );
-    assert_eq!(
-        report
-            .failures
-            .iter()
-            .map(|failure| failure.path.clone())
-            .collect::<Vec<_>>(),
-        [broken]
-    );
+    let scanned: Vec<_> = report.repos.iter().map(|repo| repo.path.clone()).collect();
+    let failed: Vec<_> = report.failures.iter().map(|failure| failure.path.clone()).collect();
+    assert_eq!(scanned, [good]);
+    assert_eq!(failed, [broken]);
 }
 
 #[test]

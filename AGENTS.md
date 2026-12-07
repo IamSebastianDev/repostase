@@ -45,6 +45,15 @@ Don't format by hand or run a formatter yourself: the git hooks format what is c
 - Keep parameters on one line. If the formatter wraps the parameter list, switch to an explicitly typed options object and destructure it in the signature.
 - Lean on destructuring and property shorthand. Pull out the values you need and use shorthand when constructing objects.
 
+## Rust
+
+Rust has to stay reviewable for someone who doesn't write it daily.
+
+- Chains and builders are welcome as long as each fits on one line. When one doesn't, split it into named intermediate values, move a closure into a named function, or use a `for` loop, whichever reads best.
+- Name the steps. A well-named variable or helper explains more than a clever expression.
+- Prefer early returns (`let ... else`, `?`) over nested `match` and `if let`.
+- Explain Rust-specific constructs in plain words where their purpose isn't obvious, such as lifetimes, trait bounds or `transpose`.
+
 ## Readability and documentation
 
 - Model code as a flow of data through processors to an end result. Prefer declarative over imperative wherever possible.

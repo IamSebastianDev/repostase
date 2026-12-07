@@ -1,6 +1,8 @@
+// Each test file is compiled on its own and uses only some of these helpers, so
+// the "unused" warning would be noise.
 #![allow(dead_code)]
 
-use std::fs::{self, File};
+use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -32,54 +34,45 @@ pub fn write_file(path: &Path, contents: &str) {
     fs::write(path, contents).expect("write file");
 }
 
+// A fixed identity and no signing, so commits work on a machine (or CI runner)
+// with any git configuration, or none.
+const IDENTITY: [&str; 6] = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
+
 /// Commits everything at `unix_time`, authored and committed on that date.
 pub fn commit_all(repo: &Path, unix_time: i64) {
     let date = format!("{unix_time} +0000");
     git(repo, &["add", "-A"]);
-    let status = Command::new("git")
-        .current_dir(repo)
-        .env("GIT_AUTHOR_DATE", &date)
-        .env("GIT_COMMITTER_DATE", &date)
-        .args([
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(["commit", "--quiet", "--message", "work"])
-        .status()
-        .expect("run git commit");
+    let mut command = Command::new("git");
+    command.current_dir(repo).env("GIT_AUTHOR_DATE", &date).env("GIT_COMMITTER_DATE", &date);
+    command.args(IDENTITY).args(["commit", "--quiet", "--message", "work"]);
+
+    let status = command.status().expect("run git commit");
     assert!(status.success(), "git commit failed");
 }
 
 pub fn git(repo: &Path, args: &[&str]) {
-    let status = Command::new("git")
-        .current_dir(repo)
-        .args(args)
-        .status()
-        .expect("run git");
+    let mut command = Command::new("git");
+    command.current_dir(repo).args(args);
+
+    let status = command.status().expect("run git");
     assert!(status.success(), "git {args:?} failed");
 }
 
 pub fn set_mtime(path: &Path, unix_time: i64) {
-    let file = fs::OpenOptions::new()
-        .write(true)
-        .open(path)
-        .expect("open for mtime");
-    file.set_modified(UNIX_EPOCH + Duration::from_secs(unix_time as u64))
-        .expect("set mtime");
+    let file = fs::OpenOptions::new().write(true).open(path).expect("open for mtime");
+    let time = UNIX_EPOCH + Duration::from_secs(unix_time as u64);
+
+    file.set_modified(time).expect("set mtime");
 }
 
 /// Sets every file below `path` (not `.git`) to `unix_time`.
 pub fn age_files(path: &Path, unix_time: i64) {
-    WalkDir::new(path)
-        .into_iter()
-        .filter_entry(|entry| entry.file_name() != ".git")
-        .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file())
-        .for_each(|entry| set_mtime(entry.path(), unix_time));
+    let walk = WalkDir::new(path).into_iter().filter_entry(|entry| entry.file_name() != ".git");
+    let files = walk.filter_map(Result::ok).filter(|entry| entry.file_type().is_file());
+
+    for file in files {
+        set_mtime(file.path(), unix_time);
+    }
 }
 
 /// A Rust project whose last work, and whose `target/`, are `last_work` old.
@@ -87,10 +80,7 @@ pub fn age_files(path: &Path, unix_time: i64) {
 pub fn rust_project(path: &Path, last_work: i64) -> PathBuf {
     let repo = git_repo(path);
     write_file(&repo.join("Cargo.toml"), "[package]\nname = \"demo\"\n");
-    write_file(
-        &repo.join("src/main.rs"),
-        "fn main() {\n    println!(\"hi\");\n}\n",
-    );
+    write_file(&repo.join("src/main.rs"), "fn main() {\n    println!(\"hi\");\n}\n");
     write_file(&repo.join(".gitignore"), "target/\n");
     commit_all(&repo, last_work);
 
@@ -101,12 +91,4 @@ pub fn rust_project(path: &Path, last_work: i64) -> PathBuf {
 
 pub fn symlink_dir(target: &Path, link: &Path) {
     symlink(target, link).expect("create symlink");
-}
-
-pub fn file_len(path: &Path) -> u64 {
-    File::open(path)
-        .expect("open")
-        .metadata()
-        .expect("metadata")
-        .len()
 }

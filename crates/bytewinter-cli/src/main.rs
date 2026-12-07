@@ -1,3 +1,8 @@
+//! The `bytewinter` command.
+//!
+//! It exists so the core can be used and verified without a GUI: this is how we
+//! check the plan against real repositories before anything is ever deleted.
+
 mod commands;
 mod format;
 
@@ -6,12 +11,10 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+// clap builds the argument parser and the `--help` text from these two types. The
+// `///` comments on the variants and fields are what users read there.
 #[derive(Parser)]
-#[command(
-    name = "bytewinter",
-    version,
-    about = "Reclaim space from quiet repositories"
-)]
+#[command(name = "bytewinter", version, about = "Reclaim space from quiet repositories")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -43,6 +46,8 @@ fn main() -> ExitCode {
         Command::Plan { roots, stale_days } => commands::plan(&roots, stale_days),
     };
 
+    // Errors are handled in this one place, so commands can simply use `?`. The
+    // non-zero exit code lets scripts notice a failure.
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

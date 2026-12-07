@@ -1,1 +1,5 @@
 edition = "2024"
+max_width = 120
+# By default rustfmt wraps chains and builders long before the line is full.
+# "Max" lets them use the whole width, so they stay on one line.
+use_small_heuristics = "Max"

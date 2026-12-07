@@ -5,6 +5,10 @@ use crate::size::SizeBreakdown;
 use crate::sweep::Artifact;
 
 /// Everything one scan learned about a repository.
+///
+/// This is the one shape the rest of the system works with: the store saves it,
+/// the plan reads it and the UI will show it. A scan gathers facts here and makes
+/// no judgement; whether a repository is stale is decided later, by the plan.
 pub struct RepoStats {
     pub path: PathBuf,
     /// Unix time of the HEAD commit.
@@ -23,6 +27,7 @@ pub struct RepoStats {
 }
 
 impl RepoStats {
+    /// Derived instead of stored, so it can never disagree with `languages`.
     pub fn lines(&self) -> u64 {
         self.languages.iter().map(|language| language.lines).sum()
     }

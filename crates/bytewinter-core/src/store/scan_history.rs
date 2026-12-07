@@ -1,4 +1,5 @@
 use anyhow::Result;
+use rusqlite::Row;
 
 use super::open_store::Store;
 
@@ -13,27 +14,33 @@ pub struct ScanSummary {
 }
 
 /// Every stored scan, oldest first.
+///
+/// SQLite does the adding up, so we never load every repository of every scan just
+/// to draw a line. `LEFT JOIN` keeps scans that found nothing, and `COALESCE` turns
+/// their empty sums into zero.
 pub fn scan_history(store: &Store) -> Result<Vec<ScanSummary>> {
-    let mut statement = store.connection.prepare(
-        "SELECT scans.id, scans.scanned_at, COUNT(repo_stats.repo_id),
-                COALESCE(SUM(git_bytes + source_bytes + other_bytes + regenerable_bytes), 0),
-                COALESCE(SUM(regenerable_bytes), 0)
-         FROM scans LEFT JOIN repo_stats ON repo_stats.scan_id = scans.id
-         GROUP BY scans.id
-         ORDER BY scans.scanned_at, scans.id",
-    )?;
+    let sql = "SELECT scans.id, scans.scanned_at, COUNT(repo_stats.repo_id),
+            COALESCE(SUM(git_bytes + source_bytes + other_bytes + regenerable_bytes), 0),
+            COALESCE(SUM(regenerable_bytes), 0)
+        FROM scans LEFT JOIN repo_stats ON repo_stats.scan_id = scans.id
+        GROUP BY scans.id
+        ORDER BY scans.scanned_at, scans.id";
 
-    let summaries = statement
-        .query_map([], |row| {
-            Ok(ScanSummary {
-                scan_id: row.get(0)?,
-                scanned_at: row.get(1)?,
-                repos: row.get::<_, i64>(2)? as u64,
-                total_bytes: row.get::<_, i64>(3)? as u64,
-                regenerable_bytes: row.get::<_, i64>(4)? as u64,
-            })
-        })?
-        .collect::<rusqlite::Result<_>>()?;
+    let mut statement = store.connection.prepare(sql)?;
+    let rows = statement.query_map([], to_summary)?;
+    // Collecting into a `Result` stops at the first row that cannot be read.
+    let summaries = rows.collect::<rusqlite::Result<_>>()?;
 
     Ok(summaries)
+}
+
+/// Columns are read by position, matching the order of the `SELECT` above.
+fn to_summary(row: &Row) -> rusqlite::Result<ScanSummary> {
+    Ok(ScanSummary {
+        scan_id: row.get(0)?,
+        scanned_at: row.get(1)?,
+        repos: row.get::<_, i64>(2)? as u64,
+        total_bytes: row.get::<_, i64>(3)? as u64,
+        regenerable_bytes: row.get::<_, i64>(4)? as u64,
+    })
 }
