@@ -24,12 +24,4 @@
       @apply border-line grow basis-80 border-b py-5;
     }
   }
-
-  & .history-chart {
-    @apply pt-5;
-
-    & h3 {
-      @apply text-muted text-xs font-medium tracking-wide uppercase;
-    }
-  }
 }

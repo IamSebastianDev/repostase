@@ -1,5 +1,5 @@
 export { Dashboard } from './dashboard/dashboard.component.js';
-export type { HistoryPoint, Language, Overview, OverviewRepo, RepoState } from './dashboard/overview.js';
+export type { Language, Overview, OverviewRepo, RepoState } from './dashboard/overview.js';
 export type { Sizes, SweepTotal, SweptFolder } from './dashboard/overview.js';
 export type { RowActions } from './dashboard/row-actions.js';
 export type { DetailArtifact, DetailLanguage, RepoDetail } from './detail/repo-detail.js';

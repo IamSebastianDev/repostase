@@ -11,8 +11,8 @@ use crate::scanner::{RepoStats, ScanReport};
 
 /// Stores a scan as a new snapshot and returns its id.
 pub fn save_scan(store: &mut Store, report: &ScanReport) -> Result<i64> {
-    // Snapshots are only ever added, which is what lets the history chart look back
-    // in time. One transaction makes sure it never shows half a scan.
+    // Snapshots are only ever added. One transaction makes sure that half a scan is
+    // never read.
     let transaction = store.connection.transaction()?;
     let scan_id = insert_scan(&transaction, report)?;
 

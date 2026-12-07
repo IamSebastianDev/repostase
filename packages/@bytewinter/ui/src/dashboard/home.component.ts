@@ -3,7 +3,6 @@ import { RadialChart } from '../chart/radial-chart.component.js';
 import { formatBytes } from '../shared/format-bytes.js';
 import { formatSince } from '../shared/format-since.js';
 import { AccessNotice } from './access-notice.component.js';
-import { HistoryChart } from './history-chart.component.js';
 import { overviewCharts } from './overview-charts.js';
 import type { Overview } from './overview.js';
 import type { summarize } from './summarize.js';
@@ -23,7 +22,7 @@ type HomeProps = {
 /** The start screen with the totals over all repositories. */
 export const Home = (props: HomeProps) => {
   const { overview, summary, now, onRescan, onReview, onOpen, onGrantAccess } = props;
-  const { roots, unreadable, history, sweeps, reclaimedBytes } = overview;
+  const { roots, unreadable } = overview;
 
   return html`
     <div class="home">
@@ -43,8 +42,6 @@ export const Home = (props: HomeProps) => {
       ${unreadable.length > 0 ? AccessNotice({ folders: unreadable, onGrant: onGrantAccess }) : null}
 
       <div class="charts">${overviewCharts(overview, summary, onOpen).map(RadialChart)}</div>
-
-      ${HistoryChart({ history, sweeps, reclaimed: reclaimedBytes })}
     </div>
   `;
 };

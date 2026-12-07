@@ -26,11 +26,6 @@ export type Language = {
   readonly lines: number;
 };
 
-export type HistoryPoint = {
-  readonly scannedAt: number;
-  readonly totalBytes: number;
-};
-
 export type SweptFolder = {
   readonly repo: string;
   /** Relative to the repository. */
@@ -56,8 +51,6 @@ export type Overview = {
   readonly languages: readonly Language[];
   /** Bytes freed by every sweep so far. */
   readonly reclaimedBytes: number;
-  /** The last scan of each day, oldest first. */
-  readonly history: readonly HistoryPoint[];
   readonly sweeps: readonly SweepTotal[];
   /** Folders the last scan was not allowed to read. */
   readonly unreadable: readonly string[];

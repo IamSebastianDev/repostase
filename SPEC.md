@@ -39,7 +39,7 @@ Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
   - **Code:** file count and LOC per language via the `tokei` crate as a library.
   - **State:** dirty, unpushed commits, pinned, swept.
 - Git data comes from shelling out to the `git` binary (more faithful than libgit2, easier to debug).
-- Results are stored as a snapshot in SQLite after every scan, which enables the history chart.
+- Results are stored as a snapshot in SQLite after every scan.
 - Every scan reads every repository, and can be cancelled. Skipping unchanged ones is not worth it: a new build or an uncommitted edit does not show in HEAD, the index or the root folder, so sizes and last activity would be wrong.
 
 ## 5. Sweep engine
@@ -89,7 +89,7 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
 2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys): neutral greys, one accent, light and dark following the system.
    - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, History, Settings.
-   - Overview, shown first: scan folders and time, Rescan, the sweep button, and ring charts of disk space (stale build output, active build output, other ignored, `.git`, source), repository states, build output by repository and languages by LOC, each with a legend that leads on; below them disk usage over time (sweeps annotated).
+   - Overview, shown first: scan folders and time, Rescan, the sweep button, and ring charts of disk space (stale build output, active build output, other ignored, `.git`, source), repository states, build output by repository and languages by LOC, each with a legend that leads on.
    - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin, with the sweep button above and the disk space bar below.
    - History: every sweep with the folders it removed.
    - Repository details, opened from its name: code, comment and blank lines, files, commits, branches, uncommitted and unpushed work, languages, disk usage and every build output folder; Show in Finder and Open in editor.
@@ -118,4 +118,4 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 1. **M1: core + CLI:** scanner, stats, SQLite snapshots, `plan` as a dry-run report. Verified against real repos before anything is deleted.
 2. **M2: sweep + rebuild** in the core, with all §5 invariants covered by tests (temporary repos with tracked/ignored/symlinked/dirty fixtures).
 3. **M3: Tauri shell:** tray popover, dashboard, review screen, notifications.
-4. **M4: scheduler, settings, pins, history chart.**
+4. **M4: scheduler, settings, pins, sweep history.**

@@ -98,13 +98,6 @@ test('the list can be narrowed by state and by name', async () => {
   await expect.poll(() => visible().map((row) => row.dataset['repo'])).toEqual(['/code/ember']);
 });
 
-test('the sweeps so far are added up and marked in the history', () => {
-  show();
-
-  expect(text('[data-part="reclaimed"]')).toBe('Freed so far: 12.0 GB in 1 sweep');
-  expect(document.body.textContent).toContain('Sweep −12.0 GB');
-});
-
 const railLabel = () => document.querySelector<HTMLElement>('.rail .label')!;
 
 test('the navigation folds down to its icons', async () => {
