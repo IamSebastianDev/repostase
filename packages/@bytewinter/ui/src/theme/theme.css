@@ -27,40 +27,40 @@
   --radius-xl: 10px;
 
   /*
-   * Black, white and greys, light and dark. Each colour carries both values, and
-   * `color-scheme` picks one as the system does.
+   * Cold blue-greys after Nord, with warm reds and oranges on them. Each colour
+   * carries both values, and `color-scheme` picks one as the system does.
    */
   /* The chrome around the content, the content, a card on it and a well in that. */
-  --color-chrome: light-dark(#fafafa, #000000);
-  --color-canvas: light-dark(#ffffff, #0a0a0a);
-  --color-card: light-dark(#ffffff, #111111);
-  --color-well: light-dark(#f2f2f2, #1f1f1f);
-  --color-sunken: light-dark(#ffffff, #000000);
-  --color-raised: light-dark(#fafafa, #141414);
-  --color-selection: light-dark(#ebebeb, #1f1f1f);
-  --color-line: light-dark(#eaeaea, #242424);
-  --color-line-strong: light-dark(#d4d4d4, #333333);
+  --color-chrome: light-dark(#e5e9f0, #272c36);
+  --color-canvas: light-dark(#eceff4, #2e3440);
+  --color-card: light-dark(#e8ebf0, #323844);
+  --color-well: light-dark(#dfe2e7, #3b414d);
+  --color-sunken: light-dark(#eceff4, #2e3440);
+  --color-raised: light-dark(#e6e9ef, #343a45);
+  --color-selection: light-dark(#d5d9e0, #393e47);
+  --color-line: light-dark(#d8dee9, #3b4252);
+  --color-line-strong: light-dark(#c4cad5, #505765);
 
-  --color-ink: light-dark(#171717, #ededed);
-  --color-ink-soft: light-dark(#404040, #c9c9c9);
-  --color-muted: light-dark(#666666, #8f8f8f);
+  --color-ink: light-dark(#2e3440, #eceff4);
+  --color-ink-soft: light-dark(#4a505b, #d0d3d9);
+  --color-muted: light-dark(#4f5a6e, #a7b1c3);
 
-  /* The accent marks what can be done and what can be reclaimed. It is as strong
-     as the text; colour is left to warnings. */
-  --color-primary: light-dark(#171717, #ededed);
-  --color-primary-ink: light-dark(#ffffff, #0a0a0a);
-  --color-accent: light-dark(#171717, #ededed);
-  --color-warning: light-dark(#c62a2f, #ff6166);
+  /* The accent marks what can be done and what can be reclaimed. It is red, so
+     warnings are amber to stay apart from it. */
+  --color-primary: light-dark(#c62a2f, #ff8589);
+  --color-primary-ink: light-dark(#ffffff, #1a0b0c);
+  --color-accent: light-dark(#c62a2f, #ff8589);
+  --color-warning: light-dark(#8a5300, #ffc857);
 
-  /* The parts of a chart, in the order they are handed out: the first stands out
-     most, and each further step fades towards the background. */
-  --color-series-1: light-dark(#171717, #ededed);
-  --color-series-2: light-dark(#4d4d4d, #bdbdbd);
-  --color-series-3: light-dark(#737373, #929292);
-  --color-series-4: light-dark(#969696, #6e6e6e);
-  --color-series-5: light-dark(#b4b4b4, #525252);
+  /* The parts of a chart, in the order they are handed out. The order keeps
+     neighbours apart for colour blind readers, so change them together. */
+  --color-series-1: light-dark(#d13438, #f4676c);
+  --color-series-2: light-dark(#f08c00, #c98a00);
+  --color-series-3: light-dark(#7d3fbf, #8f6ee0);
+  --color-series-4: light-dark(#d6409f, #e055a0);
+  --color-series-5: light-dark(#a8480c, #c9611c);
   /* Whatever is not one of those. */
-  --color-kept: light-dark(#dedede, #333333);
+  --color-kept: light-dark(#cdd4e0, #4c566a);
 
   /* The window buttons keep the colours people know from macOS. */
   --color-close: oklch(68% 0.163 27.5);
