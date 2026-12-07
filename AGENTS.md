@@ -58,7 +58,9 @@ Rust has to stay reviewable for someone who doesn't write it daily.
 
 - Model code as a flow of data through processors to an end result. Prefer declarative over imperative wherever possible.
 - Give code rhythm. Code should read like poetry. Use names, whitespace, and logical blocks to make the sequence feel natural.
-- Document the thought process. Write freely about intent, assumptions, and tradeoffs. Document logical blocks so the reader can follow the reasoning. Let the code explain individual lines.
+- Document the thought process. Write freely about intent, assumptions, and tradeoffs. Let the code explain individual lines.
+- Doc comments (`///`, `/** */`) are autocomplete hints: say briefly what something is or does, and keep reasoning out of them.
+- Reasoning lives next to the code it explains. Divide a function into logical blocks and open a block with a comment on why the lines below do what they do. Above a type or constant, use a plain comment before the doc comment.
 
 ## Styling
 

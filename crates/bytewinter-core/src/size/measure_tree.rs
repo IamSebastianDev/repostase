@@ -4,39 +4,34 @@ use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 /// Disk usage of a file or directory tree.
-///
-/// `Default` gives the empty measurement (zero bytes, no file seen), which is the
-/// starting point whenever measurements are added up.
 #[derive(Default)]
 pub struct TreeMeasure {
-    /// Allocated bytes, not logical size: APFS clones and sparse files make the
-    /// logical size misleading, while allocated blocks are what deleting would
-    /// actually give back.
+    /// Allocated bytes on disk.
     pub bytes: u64,
-    /// Unix time of the newest modified file in the tree. Directories are left
-    /// out: their mtime changes when entries come and go, so it would say "work
-    /// happened" for a folder that merely sat there since the last build.
+    /// Unix time of the newest modified file, `None` without files.
     pub newest_mtime: Option<i64>,
 }
 
-/// `st_blocks` always counts 512-byte units, whatever the filesystem block size.
+/// Size of the units `st_blocks` counts in, whatever the filesystem block size.
 const BLOCK_BYTES: u64 = 512;
 
-/// Measures `path`, never following symlinks and pruning every path in `excluded`.
-///
-/// Size and newest mtime are collected in the same walk, because walking is the
-/// expensive part and we would otherwise do it twice.
+/// Measures `path` without following symlinks, leaving out the `excluded` paths.
 pub fn measure_tree(path: &Path, excluded: &[PathBuf]) -> TreeMeasure {
-    let walk = WalkDir::new(path).into_iter().filter_entry(|entry| !is_excluded(entry.path(), excluded));
-
-    // Unreadable entries count as zero. A slightly low number is more useful than
+    // Unreadable entries count as zero: a slightly low number is more useful than
     // no number at all.
+    let walk = WalkDir::new(path).into_iter().filter_entry(|entry| !is_excluded(entry.path(), excluded));
     let readable = walk.filter_map(Result::ok).filter_map(|entry| entry.metadata().ok());
 
+    // Walking is the expensive part, so size and newest mtime are collected
+    // together.
     let mut total = TreeMeasure::default();
     for metadata in readable {
+        // Allocated blocks rather than logical size: APFS clones and sparse files
+        // make the logical size misleading, and blocks are what deleting gives back.
         total.bytes += metadata.blocks() * BLOCK_BYTES;
 
+        // Directories are left out of the mtime. Theirs changes when entries come
+        // and go, which would report work where a folder merely sat around.
         if !metadata.is_dir() {
             total.newest_mtime = total.newest_mtime.max(Some(metadata.mtime()));
         }
@@ -45,6 +40,7 @@ pub fn measure_tree(path: &Path, excluded: &[PathBuf]) -> TreeMeasure {
     total
 }
 
+/// Returns whether `path` is one of the excluded ones.
 fn is_excluded(path: &Path, excluded: &[PathBuf]) -> bool {
     excluded.iter().any(|skipped| skipped == path)
 }

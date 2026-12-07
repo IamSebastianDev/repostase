@@ -10,20 +10,20 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use walkdir::WalkDir;
 
-/// A day, for building timestamps that read like the spec ("211 days ago").
+/// One day in seconds.
 pub const DAY: i64 = 24 * 60 * 60;
 
-/// Creates a real repository with `git init`, so detection is checked against
-/// what git actually writes to disk.
+/// Creates an empty git repository.
 pub fn git_repo(path: &Path) -> PathBuf {
+    // A real `git init`, so detection is checked against what git writes to disk.
     fs::create_dir_all(path).expect("create repo directory");
     git(path, &["init", "--quiet"]);
     path.to_path_buf()
 }
 
-/// Creates a directory whose `.git` is a file, the way linked worktrees and
-/// submodules are laid out.
+/// Creates a directory whose `.git` is a file.
 pub fn worktree_like(path: &Path) -> PathBuf {
+    // This is how linked worktrees and submodules are laid out.
     fs::create_dir_all(path).expect("create worktree directory");
     fs::write(path.join(".git"), "gitdir: ../elsewhere\n").expect("write .git file");
     path.to_path_buf()
@@ -38,7 +38,7 @@ pub fn write_file(path: &Path, contents: &str) {
 // with any git configuration, or none.
 const IDENTITY: [&str; 6] = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
 
-/// Commits everything at `unix_time`, authored and committed on that date.
+/// Commits everything, authored and committed at `unix_time`.
 pub fn commit_all(repo: &Path, unix_time: i64) {
     let date = format!("{unix_time} +0000");
     git(repo, &["add", "-A"]);
@@ -75,8 +75,7 @@ pub fn age_files(path: &Path, unix_time: i64) {
     }
 }
 
-/// A Rust project whose last work, and whose `target/`, are `last_work` old.
-/// `target/` is ignored and holds build output, like after `cargo build`.
+/// Creates a Rust project last worked on at `last_work`, with an ignored `target/`.
 pub fn rust_project(path: &Path, last_work: i64) -> PathBuf {
     let repo = git_repo(path);
     write_file(&repo.join("Cargo.toml"), "[package]\nname = \"demo\"\n");
@@ -84,6 +83,8 @@ pub fn rust_project(path: &Path, last_work: i64) -> PathBuf {
     write_file(&repo.join(".gitignore"), "target/\n");
     commit_all(&repo, last_work);
 
+    // The build output comes after the commit, like after a real `cargo build`, and
+    // everything is aged so that nothing looks freshly touched.
     write_file(&repo.join("target/debug/demo"), &"x".repeat(64 * 1024));
     age_files(&repo, last_work);
     repo

@@ -10,11 +10,11 @@ use crate::format::{format_age, format_bytes};
 
 /// Scans the roots, stores the snapshot and prints a summary.
 pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
-    // `--db` exists so tests and experiments can leave the real app data alone.
-    // `map_or_else` only works out the default path when none was given.
+    // `--db` lets tests and experiments leave the real app data alone. The default
+    // path is only worked out when none was given.
     let store_path = db.map_or_else(default_store_path, Ok)?;
 
-    // Scan before opening the database: if a root is unavailable we stop here and
+    // We scan before opening the database: if a root is unavailable we stop here and
     // leave no trace.
     let report = scan_roots(roots)?;
     let mut store = open_store(&store_path)?;
@@ -27,6 +27,7 @@ pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// Prints the totals of a scan.
 fn print_summary(report: &ScanReport) {
     let total: u64 = report.repos.iter().map(|repo| repo.sizes.total()).sum();
 
@@ -34,7 +35,7 @@ fn print_summary(report: &ScanReport) {
     println!("Reclaimable: {}", format_bytes(report.reclaimable_bytes()));
 }
 
-/// One line per repository, with the most reclaimable space first.
+/// Prints one line per repository, most reclaimable first.
 fn print_repos(report: &ScanReport) {
     let mut repos: Vec<&RepoStats> = report.repos.iter().collect();
     repos.sort_by(|a, b| b.sizes.regenerable.cmp(&a.sizes.regenerable).then_with(|| a.path.cmp(&b.path)));
@@ -45,7 +46,7 @@ fn print_repos(report: &ScanReport) {
         let total = format_bytes(repo.sizes.total());
         let age = format_age(repo.last_activity, now);
 
-        // The `>10` and `>14` pad the values to the right, so the columns line up.
+        // The `>10` and `>14` right-align the values, so the columns line up.
         println!("{reclaimable:>10} reclaimable  {total:>10} total  {age:>14}  {}", repo.path.display());
     }
 }

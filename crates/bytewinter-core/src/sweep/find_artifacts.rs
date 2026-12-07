@@ -15,32 +15,28 @@ pub struct Artifact {
     pub path: PathBuf,
     pub ecosystem: &'static str,
     pub bytes: u64,
-    /// Unix time of the newest file inside. A recent one means a build or an
-    /// install may still be running.
+    /// Unix time of the newest file inside.
     pub newest_mtime: Option<i64>,
 }
 
-/// Finds the regenerable directories of a repository.
-///
-/// This is the most safety-critical function so far: only what it returns can ever
-/// be deleted. A directory has to pass every check, in this order:
-///
-/// 1. It is on the allowlist and sits next to its marker file.
-/// 2. It is a real directory, not a symlink, so nothing outside is reached.
-/// 3. It holds no tracked file.
-/// 4. Git ignores it.
-///
-/// The cheap checks come first, so git is only asked about real candidates.
-/// `nested` repositories are skipped entirely: they answer for their own build
-/// output, with their own pins and their own recency.
+/// Finds the regenerable directories of a repository, sorted by path.
 pub fn find_artifacts(
     repo: &Path,
     tracked: &[PathBuf],
     nested: &[PathBuf],
     allowlist: &[Ecosystem],
 ) -> Result<Vec<Artifact>> {
-    // We walk the whole repository and not just its root, because monorepos keep a
-    // `node_modules/` or `target/` in many subfolders.
+    // This is the most safety-critical step: only what it returns can ever be
+    // deleted. A directory has to pass every check:
+    //
+    // 1. It is on the allowlist and sits next to its marker file.
+    // 2. It is a real directory, not a symlink, so nothing outside is reached.
+    // 3. It holds no tracked file.
+    // 4. Git ignores it.
+    //
+    // The cheap checks come first, so git is only asked about real candidates. We
+    // walk the whole repository, because monorepos keep build output in many
+    // subfolders.
     let walk = WalkDir::new(repo).into_iter().filter_entry(|entry| should_enter(entry, nested, allowlist));
 
     let mut artifacts = Vec::new();
@@ -65,19 +61,21 @@ pub fn find_artifacts(
     Ok(artifacts)
 }
 
-/// Decides where the walk may go. A candidate is visited itself but its contents
-/// are not: they are the artifact, and `node_modules` alone can hold thousands of
-/// folders.
+/// Decides whether the walk may visit an entry.
 fn should_enter(entry: &DirEntry, nested: &[PathBuf], allowlist: &[Ecosystem]) -> bool {
+    // Nested repositories answer for their own build output. A candidate is visited
+    // but not entered: its contents are the artifact, and `node_modules` alone can
+    // hold thousands of folders.
     let is_git_dir = entry.file_name() == ".git";
     let is_nested_repo = nested.iter().any(|inner| inner == entry.path());
 
     !is_git_dir && !is_nested_repo && !is_inside_candidate(entry, allowlist)
 }
 
-/// True for the direct children of a candidate. Depth 2 and up, so that the
-/// repository root can never be taken for one and prune everything.
+/// Returns whether the entry is a direct child of a candidate.
 fn is_inside_candidate(entry: &DirEntry, allowlist: &[Ecosystem]) -> bool {
+    // Starting at depth 2 means the repository root can never be taken for a
+    // candidate and prune everything.
     if entry.depth() < 2 {
         return false;
     }
@@ -86,10 +84,9 @@ fn is_inside_candidate(entry: &DirEntry, allowlist: &[Ecosystem]) -> bool {
     parent.is_some_and(|parent| candidate(parent, allowlist).is_some())
 }
 
-/// The ecosystem that claims `path` as its build output, if any.
-///
-/// The `'a` says the returned ecosystem is borrowed from `allowlist`, not copied.
+/// Returns the ecosystem that claims `path` as its build output, if any.
 fn candidate<'a>(path: &Path, allowlist: &'a [Ecosystem]) -> Option<&'a Ecosystem> {
+    // The `'a` says the returned ecosystem is borrowed from `allowlist`.
     let name = path.file_name()?.to_str()?;
     let parent = path.parent()?;
 
@@ -100,30 +97,29 @@ fn candidate<'a>(path: &Path, allowlist: &'a [Ecosystem]) -> Option<&'a Ecosyste
     is_real_directory(path).then_some(ecosystem)
 }
 
+/// Returns whether `folder` contains one of the ecosystem's marker files.
 fn has_marker(ecosystem: &Ecosystem, folder: &Path) -> bool {
     ecosystem.markers.iter().any(|marker| folder.join(marker).is_file())
 }
 
-/// `symlink_metadata` describes the link itself rather than what it points to, so
-/// a symlinked `target/` is rejected here.
+/// Returns whether `path` is a directory and not a symlink to one.
 fn is_real_directory(path: &Path) -> bool {
+    // `symlink_metadata` describes the link itself rather than what it points to.
     fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
 }
 
-/// Applies the git checks and measures what survives. `Ok(None)` means "looked at
-/// it, and it is not ours to delete", while an error means we could not tell.
+/// Applies the git checks to a candidate and measures it if it passes.
 fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem) -> Result<Option<Artifact>> {
-    let relative = path.strip_prefix(repo)?.to_path_buf();
-
     // Someone may have committed a file into an ignored folder with `git add -f`.
-    // That file exists nowhere else but in this repository's source.
+    // `Ok(None)` means "not ours to delete", an error means we could not tell.
+    let relative = path.strip_prefix(repo)?.to_path_buf();
     let holds_tracked_files = tracked.iter().any(|file| file.starts_with(&relative));
     if holds_tracked_files || !is_ignored(repo, &relative)? {
         return Ok(None);
     }
 
+    // Only confirmed artifacts are measured, since that means walking all of them.
     let measure = measure_tree(path, &[]);
-
     Ok(Some(Artifact {
         path: relative,
         ecosystem: ecosystem.name,

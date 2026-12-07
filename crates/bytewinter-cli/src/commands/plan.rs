@@ -8,11 +8,10 @@ use bytewinter_core::sweep::{Plan, PlanConfig, PlanItem, SkipReason, plan_sweep}
 use super::print_failures::print_failures;
 use crate::format::{format_age, format_bytes};
 
-/// Prints what a sweep would remove right now. Nothing is deleted.
-///
-/// This scans fresh instead of reading the last snapshot. A plan decides what may
-/// be deleted, so it has to be based on what is on disk now and not yesterday.
+/// Prints what a sweep would remove right now. Deletes nothing.
 pub fn plan(roots: &[PathBuf], stale_after_days: i64) -> Result<()> {
+    // We scan fresh instead of reading the last snapshot: a plan decides what may be
+    // deleted, so it has to be based on what is on disk now, not yesterday.
     let now = unix_now();
     let report = scan_roots(roots)?;
     let config = PlanConfig { stale_after_days, ..PlanConfig::default() };
@@ -31,9 +30,10 @@ pub fn plan(roots: &[PathBuf], stale_after_days: i64) -> Result<()> {
     Ok(())
 }
 
-/// Every folder is listed by name: the point of a review is to see exactly what
-/// would go, not just a total.
+/// Prints one repository of the plan with its folders.
 fn print_item(item: &PlanItem, now: i64) {
+    // Every folder is listed by name: the point of a review is to see exactly what
+    // would go, not just a total.
     let age = format_age(item.last_activity, now);
     println!("{}  {}  {age}", item.path.display(), format_bytes(item.bytes));
 
@@ -46,9 +46,9 @@ fn print_item(item: &PlanItem, now: i64) {
     }
 }
 
-/// Skipped repositories are summarised by reason. Naming each one would drown the
-/// list that matters.
+/// Prints how many repositories were skipped, per reason.
 fn print_skipped(plan: &Plan) {
+    // Naming each skipped repository would drown the list that matters.
     let reasons = [(SkipReason::Pinned, "pinned"), (SkipReason::Active, "active"), (SkipReason::Building, "building")];
 
     for (reason, label) in reasons {

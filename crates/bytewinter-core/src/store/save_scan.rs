@@ -4,12 +4,13 @@ use rusqlite::{Transaction, params};
 use super::open_store::Store;
 use crate::scanner::{RepoStats, ScanReport};
 
+// SQLite only knows signed integers, hence the `as i64` casts in this file. No
+// disk is anywhere near large enough to overflow them.
+
 /// Stores a scan as a new snapshot and returns its id.
-///
-/// Snapshots are only ever added, never updated, which is what lets the history
-/// chart look back in time. Everything happens in one transaction: if anything
-/// fails, nothing is written, so the chart never shows half a scan.
 pub fn save_scan(store: &mut Store, report: &ScanReport) -> Result<i64> {
+    // Snapshots are only ever added, which is what lets the history chart look back
+    // in time. One transaction makes sure it never shows half a scan.
     let transaction = store.connection.transaction()?;
     let scan_id = insert_scan(&transaction, report)?;
 
@@ -21,25 +22,26 @@ pub fn save_scan(store: &mut Store, report: &ScanReport) -> Result<i64> {
         insert_artifacts(&transaction, scan_id, repo_id, repo)?;
     }
 
-    // Without this line the transaction rolls back when it goes out of scope.
+    // Without the commit the transaction rolls back when it goes out of scope.
     transaction.commit()?;
     Ok(scan_id)
 }
 
+/// Inserts the scan itself and returns its id.
 fn insert_scan(transaction: &Transaction, report: &ScanReport) -> Result<i64> {
-    // The roots are only kept as a record of what was scanned, so a line per root
-    // is enough for now. They get their own table once settings manage them.
+    // The roots are only a record of what was scanned, so a line per root is enough
+    // until settings manage them in their own table.
     let roots: Vec<String> = report.roots.iter().map(|root| root.display().to_string()).collect();
-
     let sql = "INSERT INTO scans (scanned_at, roots) VALUES (?1, ?2)";
     transaction.execute(sql, params![report.scanned_at, roots.join("\n")])?;
 
     Ok(transaction.last_insert_rowid())
 }
 
-/// A repository keeps the same id across scans, identified by its path. That is
-/// what links its snapshots into a history.
+/// Returns the id of the repository, inserting it on first sight.
 fn find_or_insert_repo(transaction: &Transaction, repo: &RepoStats) -> Result<i64> {
+    // A repository keeps its id across scans, identified by its path. That links
+    // its snapshots into a history.
     let path = repo.path.display().to_string();
     transaction.execute("INSERT OR IGNORE INTO repos (path) VALUES (?1)", params![path])?;
 
@@ -49,9 +51,7 @@ fn find_or_insert_repo(transaction: &Transaction, repo: &RepoStats) -> Result<i6
     Ok(id)
 }
 
-// SQLite only knows signed integers, hence the `as i64` casts below. No disk is
-// anywhere near large enough to overflow them.
-
+/// Inserts the statistics of one repository.
 fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_stats (scan_id, repo_id, last_commit, last_activity, commits, branches,
             uncommitted_files, unpushed, git_bytes, source_bytes, other_bytes, regenerable_bytes, files, lines)
@@ -78,6 +78,7 @@ fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &Re
     Ok(())
 }
 
+/// Inserts the per-language counts of one repository.
 fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_languages (scan_id, repo_id, language, files, lines) VALUES (?1, ?2, ?3, ?4, ?5)";
 
@@ -89,6 +90,7 @@ fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo:
     Ok(())
 }
 
+/// Inserts the artifacts found in one repository.
 fn insert_artifacts(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_artifacts (scan_id, repo_id, path, ecosystem, bytes) VALUES (?1, ?2, ?3, ?4, ?5)";
 

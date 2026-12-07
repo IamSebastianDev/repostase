@@ -1,9 +1,8 @@
 const DAY: i64 = 24 * 60 * 60;
 
-/// "N days ago", the way the dashboard shows last activity.
-///
-/// Days are the finest step we show, since staleness is measured in them.
+/// Formats a point in time as "today" or "N days ago".
 pub fn format_age(unix_time: Option<i64>, now: i64) -> String {
+    // Days are the finest step we show, since staleness is measured in them.
     let Some(time) = unix_time else {
         return "never".into();
     };

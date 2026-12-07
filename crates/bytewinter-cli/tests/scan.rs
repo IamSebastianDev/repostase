@@ -23,7 +23,7 @@ fn git(repo: &Path, envs: &[(&str, &str)], args: &[&str]) {
     assert!(status.success(), "git {args:?} failed");
 }
 
-/// A Rust project last touched in 2020, with build output in `target/`.
+/// Creates a Rust project last touched in 2020, with build output in `target/`.
 fn stale_rust_project(path: &Path) {
     let date = format!("{LONG_AGO} +0000");
     let dated = [("GIT_AUTHOR_DATE", date.as_str()), ("GIT_COMMITTER_DATE", date.as_str())];

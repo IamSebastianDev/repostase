@@ -3,11 +3,9 @@ use std::path::{Path, PathBuf};
 
 use super::find_repos::find_repos;
 
-/// The repositories below `repo`, not including `repo` itself.
-///
-/// A repository needs to know these so it can keep its hands off them. We reuse
-/// the scanner's own search, so "what counts as a repository" is defined once.
+/// Lists the repositories below `repo`, without `repo` itself.
 pub fn nested_repos(repo: &Path) -> io::Result<Vec<PathBuf>> {
+    // Reusing the scanner's search keeps one definition of what a repository is.
     let mut repos = find_repos(repo)?;
     repos.retain(|path| path != repo);
 

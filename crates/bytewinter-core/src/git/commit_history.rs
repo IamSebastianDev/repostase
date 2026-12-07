@@ -2,23 +2,25 @@ use std::path::Path;
 
 use super::run_git::run_git;
 
-/// What the commit history says about a repository.
+/// Facts from the commit history of a repository.
 pub struct CommitHistory {
-    /// Unix time of the HEAD commit, `None` for a repository without commits.
+    /// Unix time of the HEAD commit, `None` without commits.
     pub last_commit: Option<i64>,
+    /// Number of commits reachable from HEAD.
     pub commits: u64,
+    /// Number of local branches.
     pub branches: u64,
 }
 
-/// Reads the history facts.
-///
-/// This deliberately cannot fail. A repository right after `git init` has no HEAD
-/// commit, and git reports that as an error. For us it is a perfectly valid state,
-/// so every failure here reads as "there is nothing yet".
+/// Reads the commit history of a repository.
 pub fn commit_history(repo: &Path) -> CommitHistory {
+    // This deliberately cannot fail. Right after `git init` there is no HEAD commit
+    // and git reports an error, but for us that is a valid state. So every failure
+    // reads as "there is nothing yet".
     let head_time = git_text(repo, &["log", "-1", "--format=%ct"]);
     let commit_count = git_text(repo, &["rev-list", "--count", "HEAD"]);
-    // One line per local branch. The line content is irrelevant, we only count.
+
+    // One line per branch. The content is irrelevant, we only count the lines.
     let branch_lines = git_text(repo, &["for-each-ref", "--format=x", "refs/heads"]);
 
     CommitHistory {
@@ -28,7 +30,7 @@ pub fn commit_history(repo: &Path) -> CommitHistory {
     }
 }
 
-/// Git output as trimmed text, or `None` if the command failed.
+/// Returns git's output as trimmed text, or `None` if the command failed.
 fn git_text(repo: &Path, args: &[&str]) -> Option<String> {
     let stdout = run_git(repo, args).ok()?;
 

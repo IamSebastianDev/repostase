@@ -6,74 +6,74 @@ use crate::scanner::RepoStats;
 
 const DAY: i64 = 24 * 60 * 60;
 
-/// The knobs of a sweep. The safety invariants are deliberately not among them:
-/// settings can make the app more or less eager, never less careful.
+// The safety invariants are deliberately not configurable: settings can make the
+// app more or less eager, never less careful.
+/// The settings of a sweep.
 pub struct PlanConfig {
-    /// A repository is stale once its last activity is older than this.
+    /// Days without activity after which a repository is stale.
     pub stale_after_days: i64,
-    /// Artifacts touched within this window are assumed to be mid-build.
+    /// Artifacts touched within this many seconds are assumed to be mid-build.
     pub quiet_window_secs: i64,
+    /// Repositories that are never swept.
     pub pinned: HashSet<PathBuf>,
 }
 
 impl Default for PlanConfig {
-    /// The defaults from the spec: 90 days to go stale, 10 quiet minutes.
     fn default() -> Self {
+        // The defaults from the spec.
         Self { stale_after_days: 90, quiet_window_secs: 10 * 60, pinned: HashSet::new() }
     }
 }
 
-/// Why a repository with build output is being left alone.
+/// Why a repository with build output is left alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkipReason {
     Pinned,
-    /// Worked on more recently than the staleness threshold, or with no recorded
-    /// activity at all. A repository without a commit is new work, not an
-    /// abandoned one.
+    /// Recently worked on, or without any recorded activity.
     Active,
     /// A file inside an artifact changed within the quiet window.
     Building,
 }
 
-/// One repository the sweep would clean.
+/// A repository the sweep would clean.
 pub struct PlanItem {
     pub path: PathBuf,
     pub last_activity: Option<i64>,
     pub artifacts: Vec<Artifact>,
     pub bytes: u64,
-    /// Uncommitted files stay untouched; the review shows them as "kept".
+    /// Uncommitted files, which stay untouched.
     pub kept_uncommitted_files: u64,
 }
 
+/// A repository the sweep would leave alone.
 pub struct Skipped {
     pub path: PathBuf,
     pub reason: SkipReason,
     pub bytes: u64,
 }
 
-/// What a sweep would do right now. Nothing is deleted by computing it.
-///
-/// Keeping the plan as data, separate from the deleting, is what makes "review
-/// first" possible: the user sees exactly the list that would be acted on.
+// The plan is data, separate from the deleting. That is what makes "review first"
+// possible: the user sees exactly the list that would be acted on.
+/// What a sweep would do right now.
 pub struct Plan {
     pub items: Vec<PlanItem>,
     pub skipped: Vec<Skipped>,
 }
 
 impl Plan {
+    /// Bytes the sweep would free.
     pub fn reclaimable_bytes(&self) -> u64 {
         self.items.iter().map(|item| item.bytes).sum()
     }
 }
 
-/// Splits the repositories that hold regenerable artifacts into those a sweep
-/// would clean and those it must leave alone, largest first.
+/// Splits the repositories with artifacts into those to clean and those to skip,
+/// largest first. Deletes nothing.
 pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
-    let mut items = Vec::new();
-    let mut skipped = Vec::new();
-
     // A repository without artifacts has nothing to offer, so it appears in
     // neither list.
+    let mut items = Vec::new();
+    let mut skipped = Vec::new();
     for repo in repos.iter().filter(|repo| !repo.artifacts.is_empty()) {
         match skip_reason(repo, config, now) {
             Some(reason) => skipped.push(to_skipped(repo, reason)),
@@ -88,10 +88,10 @@ pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
     Plan { items, skipped }
 }
 
-/// The first reason to leave a repository alone. The order runs from the user's
-/// explicit wish (pinned) to a passing condition (a build in progress), so the
-/// reason shown is the most meaningful one.
+/// Returns the first reason to leave a repository alone, if there is one.
 fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipReason> {
+    // The order runs from the user's explicit wish to a passing condition, so the
+    // reason shown is the most meaningful one.
     if config.pinned.contains(&repo.path) {
         return Some(SkipReason::Pinned);
     }
@@ -107,19 +107,23 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
     None
 }
 
-/// Unknown activity counts as active (`is_none_or`): when in doubt, keep.
+/// Returns whether the repository was worked on since `stale_before`.
 fn is_active(repo: &RepoStats, stale_before: i64) -> bool {
+    // Unknown activity counts as active (`is_none_or`): a repository without a
+    // commit is new work, not an abandoned one. When in doubt, keep.
     repo.last_activity.is_none_or(|activity| activity > stale_before)
 }
 
-/// Deleting `target/` under a running compiler breaks the build, so any freshly
-/// written file holds the whole repository back.
+/// Returns whether any artifact was written to since `quiet_since`.
 fn is_building(repo: &RepoStats, quiet_since: i64) -> bool {
+    // Deleting `target/` under a running compiler breaks the build, so one fresh
+    // file holds the whole repository back.
     let mut newest_files = repo.artifacts.iter().filter_map(|artifact| artifact.newest_mtime);
 
     newest_files.any(|mtime| mtime > quiet_since)
 }
 
+/// Builds the plan entry of a repository to clean.
 fn to_item(repo: &RepoStats) -> PlanItem {
     PlanItem {
         path: repo.path.clone(),
@@ -130,6 +134,7 @@ fn to_item(repo: &RepoStats) -> PlanItem {
     }
 }
 
+/// Builds the plan entry of a repository to skip.
 fn to_skipped(repo: &RepoStats, reason: SkipReason) -> Skipped {
     Skipped { path: repo.path.clone(), reason, bytes: repo.sizes.regenerable }
 }

@@ -1,11 +1,9 @@
 const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
 
-/// Decimal units with one decimal ("41.8 GB").
-///
-/// Decimal (1 GB = 1000 MB) because that is what Finder shows on macOS, so our
-/// numbers can be compared with what the user sees there.
+/// Formats a byte count in decimal units, such as "41.8 GB".
 pub fn format_bytes(bytes: u64) -> String {
-    // The number of digits tells us the unit: every three digits is one step up.
+    // Decimal (1 GB = 1000 MB) is what Finder shows, so the numbers can be compared.
+    // The number of digits gives the unit: every three digits is one step up.
     // `max(1)` avoids taking the logarithm of zero.
     let steps = bytes.max(1).ilog10() / 3;
     let unit = (steps as usize).min(UNITS.len() - 1);
