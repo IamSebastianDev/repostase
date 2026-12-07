@@ -60,6 +60,8 @@ fn the_dashboard_follows_what_a_sweep_changed() {
     assert_eq!(before.reclaimed_bytes, 0);
     assert!(after.reclaimed_bytes > 0);
     assert_eq!(after.sweeps.iter().map(|sweep| sweep.bytes).sum::<u64>(), after.reclaimed_bytes);
+    let removed: Vec<_> = after.sweeps[0].folders.iter().map(|folder| (&folder.repo, folder.path.as_path())).collect();
+    assert_eq!(removed, [(&old, Path::new("target"))]);
     // The refresh is dated `NOW`, a different day than the scan.
     assert_eq!(after.history.len(), 2);
     assert!(after.history[1].total_bytes < after.history[0].total_bytes);

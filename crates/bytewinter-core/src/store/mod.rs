@@ -27,5 +27,5 @@ pub use save_rescan::save_rescan;
 pub use save_scan::save_scan;
 pub use scan_history::{ScanSummary, scan_history};
 pub use settings::{Settings, SweepMode, load_settings, save_settings};
-pub use sweep_history::{SweepTotal, sweep_history};
+pub use sweep_history::{SweepTotal, SweptFolder, sweep_history};
 pub use sweep_log::{LogEntry, begin_sweep, log_removal, sweep_log};

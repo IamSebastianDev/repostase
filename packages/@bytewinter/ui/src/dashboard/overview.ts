@@ -31,9 +31,18 @@ export type HistoryPoint = {
   readonly totalBytes: number;
 };
 
+export type SweptFolder = {
+  readonly repo: string;
+  /** Relative to the repository. */
+  readonly path: string;
+  readonly bytes: number;
+};
+
 export type SweepTotal = {
   readonly sweptAt: number;
   readonly bytes: number;
+  /** Largest first. */
+  readonly folders: readonly SweptFolder[];
 };
 
 /** The chosen folders as they were last scanned. */

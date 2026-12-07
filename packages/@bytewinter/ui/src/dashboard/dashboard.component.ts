@@ -10,6 +10,7 @@ import { RepoTable } from './repo-table.component.js';
 import type { RowActions } from './row-actions.js';
 import { stateNames } from './state-names.js';
 import { StorageBar } from './storage-bar.component.js';
+import { SweepLog } from './sweep-log.component.js';
 import { summarize } from './summarize.js';
 import '../shared/button.css';
 import './dashboard.component.css';
@@ -25,7 +26,12 @@ type DashboardProps = {
   readonly actions: RowActions;
 };
 
-const titles: Record<Section, string> = { overview: 'Overview', all: 'All repositories', ...stateNames };
+const titles: Record<Section, string> = {
+  overview: 'Overview',
+  all: 'All repositories',
+  history: 'History',
+  ...stateNames,
+};
 
 /** What the chosen folders hold, and the way to sweep them. */
 export const Dashboard = (props: DashboardProps) => {
@@ -53,6 +59,11 @@ export const Dashboard = (props: DashboardProps) => {
           ${RepoTable({ repos, roots, now, actions, query })}
         </div>
         <footer class="border-line border-t px-4 py-2">${StorageBar(summary)}</footer>
+      </div>
+
+      <div class="history-page min-h-0 flex-1 overflow-auto overscroll-none">
+        <h2 class="m-0 px-4 py-3 text-xl font-bold">${titles.history}</h2>
+        ${SweepLog({ sweeps: overview.sweeps, roots })}
       </div>
     </div>
   `;

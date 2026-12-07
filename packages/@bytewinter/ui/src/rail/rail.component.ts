@@ -32,6 +32,7 @@ const entriesOf = (repos: readonly OverviewRepo[]): readonly Entry[] => {
     { value: 'overview', label: 'Overview' },
     { value: 'all', label: 'All repositories', count: repos.length },
     ...byState.filter(({ count }) => count > 0),
+    { value: 'history', label: 'History' },
   ];
 };
 
@@ -58,7 +59,7 @@ export const Rail = ({ repos, away, onSettings, onBrowse }: RailProps) => {
   // leaving that screen would take the field with it mid-word.
   const typed = on('input', ({ target }) => {
     query.set((target as HTMLInputElement).value.toLowerCase());
-    if (!away && section() === 'overview') section.set('all');
+    if (!away && ['overview', 'history'].includes(section())) section.set('all');
   });
   const entered = on('keydown', ({ key }) => {
     if (away && key === 'Enter') show('all');

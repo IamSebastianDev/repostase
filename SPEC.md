@@ -88,9 +88,10 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 
 1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
 2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys): neutral greys, one accent, light and dark following the system.
-   - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, Settings.
+   - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, History, Settings.
    - Overview, shown first: scan folder and time, Rescan, tiles leading to the review, active repositories and the list, one bar of all disk space (stale build output, active build output, other ignored, `.git`, source), the repositories with the most build output, languages by LOC, disk usage over time (sweeps annotated).
    - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin, with the sweep button above and the disk space bar below.
+   - History: every sweep with the folders it removed.
    - Repository details, opened from its name: code, comment and blank lines, files, commits, branches, uncommitted and unpushed work, languages, disk usage and every build output folder; Show in Finder and Open in editor.
 3. **Sweep review (dry run):** stale repos (checked) and active repos (unchecked) in two tabs, with exactly which folders go and how large they are; uncommitted files marked as kept; pinned and building repos listed as skipped; confirm button shows the total.
 4. **Settings:** scan folders (one or more), schedule, build output rules, editor, pinned repositories.

@@ -148,3 +148,11 @@ test('a column header orders the repositories, and again the other way round', a
   header().click();
   await expect.poll(names).toEqual(ascending.toReversed());
 });
+
+test('the history says what each sweep removed', () => {
+  show();
+
+  expect(text('.sweep-log summary')).toContain('1 folder in 1 repository');
+  expect(text('.sweep-log summary')).toContain('12.0 GB');
+  expect(text('.sweep-log li')).toContain('ember target/ 12.0 GB');
+});

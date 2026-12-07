@@ -1,0 +1,31 @@
+@reference '../theme/theme.css';
+
+.sweep-log {
+  @apply flex flex-col gap-2 px-4 pb-4;
+
+  & details {
+    @apply bg-card border-line rounded-lg border;
+  }
+
+  & summary {
+    @apply flex items-center gap-3 px-3 py-2 text-sm;
+
+    /* A flex summary loses the native triangle, so one is drawn. */
+    &::before {
+      @apply text-muted;
+      content: '▸';
+    }
+  }
+
+  & details[open] summary::before {
+    content: '▾';
+  }
+
+  & ul {
+    @apply border-line m-0 list-none border-t px-3 py-2 text-sm;
+  }
+
+  & li {
+    @apply flex items-baseline gap-3 py-0.5;
+  }
+}
