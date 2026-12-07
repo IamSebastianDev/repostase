@@ -40,7 +40,7 @@ Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
   - **State:** dirty, unpushed commits, pinned, swept.
 - Git data comes from shelling out to the `git` binary (more faithful than libgit2, easier to debug).
 - Results are stored as a snapshot in SQLite after every scan, which enables the history chart.
-- Scans are incremental where cheap (skip repos whose HEAD, index mtime and root mtime are unchanged) and always cancellable.
+- Every scan reads every repository, and can be cancelled. Skipping unchanged ones is not worth it: a new build or an uncommitted edit does not show in HEAD, the index or the root folder, so sizes and last activity would be wrong.
 
 ## 5. Sweep engine
 
