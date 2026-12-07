@@ -1,8 +1,10 @@
+use serde::Serialize;
+
 // The four parts do not overlap, so they add up to the total. They mirror the
 // "where the space goes" bar of the dashboard and answer the question the app
 // exists for: how much of this could come back?
 /// Where a repository's disk usage goes, in allocated bytes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct SizeBreakdown {
     /// The `.git` directory.
     pub git: u64,

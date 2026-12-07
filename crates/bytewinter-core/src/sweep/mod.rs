@@ -13,4 +13,4 @@ pub use execute_sweep::{Refusal, SweepOutcome, SweepRequest, execute_sweep};
 pub use find_artifacts::{Artifact, Findings, KeptArtifact, find_artifacts};
 pub use plan_sweep::{Kept, Plan, PlanConfig, PlanItem, SkipReason, Skipped, plan_sweep};
 pub use prepare_sweep::{PrepareRequest, PreparedSweep, prepare_sweep};
-pub use repo_state::{RepoState, repo_state};
+pub use repo_state::{RepoFacts, RepoState, repo_state, state_of};

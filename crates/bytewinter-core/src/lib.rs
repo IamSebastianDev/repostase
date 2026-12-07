@@ -7,6 +7,7 @@ pub mod clock;
 pub mod code;
 pub mod git;
 pub mod job;
+pub mod overview;
 pub mod rebuild;
 pub mod scanner;
 pub mod size;

@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
@@ -127,7 +127,8 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
         return Some(SkipReason::Pinned);
     }
 
-    if is_active(repo, config, now - config.stale_after_days * DAY) {
+    let stale_before = now - config.stale_after_days * DAY;
+    if is_active(&repo.path, repo.last_activity, config, stale_before) {
         return Some(SkipReason::Active);
     }
 
@@ -139,16 +140,16 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
 }
 
 /// Returns whether the repository was worked on or restored since `stale_before`.
-pub(super) fn is_active(repo: &RepoStats, config: &PlanConfig, stale_before: i64) -> bool {
+pub(super) fn is_active(path: &Path, last_activity: Option<i64>, config: &PlanConfig, stale_before: i64) -> bool {
     // Unknown activity counts as active: a repository without a commit is new work,
     // not an abandoned one. When in doubt, keep.
-    let Some(activity) = repo.last_activity else {
+    let Some(activity) = last_activity else {
         return true;
     };
 
     // Rebuilding changes no tracked file. Without counting the restore as activity,
     // the next scheduled sweep would delete what the user just asked to have back.
-    let restored = config.restored_at.get(&repo.path).copied().unwrap_or(0);
+    let restored = config.restored_at.get(path).copied().unwrap_or(0);
 
     activity.max(restored) > stale_before
 }

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use anyhow::Result;
 use rusqlite::{Transaction, params};
 
@@ -27,19 +29,25 @@ pub fn save_scan(store: &mut Store, report: &ScanReport) -> Result<i64> {
     Ok(scan_id)
 }
 
+/// Writes the roots the way a scan records them.
+pub(super) fn join_roots(roots: &[PathBuf]) -> String {
+    // A line per root is enough: they are only ever compared as a whole, to tell
+    // which snapshots belong to the folders chosen now.
+    let roots: Vec<String> = roots.iter().map(|root| root.display().to_string()).collect();
+
+    roots.join("\n")
+}
+
 /// Inserts the scan itself and returns its id.
 fn insert_scan(transaction: &Transaction, report: &ScanReport) -> Result<i64> {
-    // The roots are only a record of what was scanned, so a line per root is enough
-    // until settings manage them in their own table.
-    let roots: Vec<String> = report.roots.iter().map(|root| root.display().to_string()).collect();
     let sql = "INSERT INTO scans (scanned_at, roots) VALUES (?1, ?2)";
-    transaction.execute(sql, params![report.scanned_at, roots.join("\n")])?;
+    transaction.execute(sql, params![report.scanned_at, join_roots(&report.roots)])?;
 
     Ok(transaction.last_insert_rowid())
 }
 
 /// Returns the id of the repository, inserting it on first sight.
-fn find_or_insert_repo(transaction: &Transaction, repo: &RepoStats) -> Result<i64> {
+pub(super) fn find_or_insert_repo(transaction: &Transaction, repo: &RepoStats) -> Result<i64> {
     // A repository keeps its id across scans, identified by its path. That links
     // its snapshots into a history.
     let path = repo.path.display().to_string();
@@ -52,7 +60,7 @@ fn find_or_insert_repo(transaction: &Transaction, repo: &RepoStats) -> Result<i6
 }
 
 /// Inserts the statistics of one repository.
-fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
+pub(super) fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_stats (scan_id, repo_id, last_commit, last_activity, commits, branches,
             uncommitted_files, unpushed, git_bytes, source_bytes, other_bytes, regenerable_bytes, files, lines)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
@@ -79,7 +87,7 @@ fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &Re
 }
 
 /// Inserts the per-language counts of one repository.
-fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
+pub(super) fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_languages (scan_id, repo_id, language, files, lines) VALUES (?1, ?2, ?3, ?4, ?5)";
 
     for language in &repo.languages {
@@ -91,7 +99,7 @@ fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo:
 }
 
 /// Inserts the artifacts found in one repository.
-fn insert_artifacts(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
+pub(super) fn insert_artifacts(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
     let sql = "INSERT INTO repo_artifacts (scan_id, repo_id, path, ecosystem, bytes) VALUES (?1, ?2, ?3, ?4, ?5)";
 
     for artifact in &repo.artifacts {

@@ -1,0 +1,51 @@
+use std::path::PathBuf;
+
+use anyhow::Result;
+use serde::Serialize;
+
+use crate::store::{Store, StoredLanguage, StoredRepo, latest_scan, load_roots, restore_times, swept_repos};
+use crate::sweep::{PlanConfig, RepoFacts, RepoState, state_of};
+
+/// A repository with where it stands.
+#[derive(Serialize)]
+pub struct OverviewRepo {
+    // `flatten` puts the statistics next to `state` instead of nesting them.
+    #[serde(flatten)]
+    pub stats: StoredRepo,
+    pub state: RepoState,
+}
+
+/// The chosen folders as they were last scanned.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    pub roots: Vec<PathBuf>,
+    pub scanned_at: i64,
+    pub stale_after_days: i64,
+    pub repos: Vec<OverviewRepo>,
+    pub languages: Vec<StoredLanguage>,
+}
+
+/// Returns the overview of the chosen folders, `None` before their first scan.
+pub fn load_overview(store: &Store, now: i64) -> Result<Option<Overview>> {
+    let roots = load_roots(store)?;
+    let Some(scan) = latest_scan(store, &roots)? else {
+        return Ok(None);
+    };
+
+    // States are judged now, not at scan time: a repository turns stale by waiting.
+    let config = PlanConfig { restored_at: restore_times(store)?, ..PlanConfig::default() };
+    let swept = swept_repos(store)?;
+    let judge = |stats: StoredRepo| {
+        let (path, last_activity) = (&stats.path, stats.last_activity);
+        let facts = RepoFacts { path, last_activity, has_build_output: stats.has_build_output };
+        let state = state_of(&facts, &config, &swept, now);
+
+        OverviewRepo { stats, state }
+    };
+
+    let repos = scan.repos.into_iter().map(judge).collect();
+    let (scanned_at, languages) = (scan.scanned_at, scan.languages);
+
+    Ok(Some(Overview { roots, scanned_at, stale_after_days: config.stale_after_days, repos, languages }))
+}
