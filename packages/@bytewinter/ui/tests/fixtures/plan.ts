@@ -42,7 +42,19 @@ export const plan: SweepPlan = {
   kept: [
     {
       repo: '/code/cedar',
-      artifact: { path: '.build', bytes: 70_000_000, repository: '.build/checkouts/lib', work: 'unpushed' },
+      artifact: {
+        path: '.build',
+        bytes: 70_000_000,
+        reason: { kind: 'localWork', repository: '.build/checkouts/lib', work: 'unpushed' },
+      },
+    },
+    {
+      repo: '/code/delta',
+      artifact: {
+        path: 'node_modules',
+        bytes: 40_000_000,
+        reason: { kind: 'noPermission', path: '/code/delta/node_modules/cache' },
+      },
     },
   ],
 };

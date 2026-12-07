@@ -33,6 +33,7 @@ test('what stays behind is said, with the reason', () => {
 
   expect(text()).toContain('2 uncommitted files (kept)');
   expect(text()).toContain('Kept /code/cedar/.build/ (70.0 MB): unpushed commits in .build/checkouts/lib');
+  expect(text()).toContain('no permission to remove /code/delta/node_modules/cache');
   expect(text()).toContain('Skipped: 1 pinned, 1 building');
 });
 

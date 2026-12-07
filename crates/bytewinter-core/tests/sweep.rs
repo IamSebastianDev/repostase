@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 use bytewinter_core::git::LocalWork;
 use bytewinter_core::scanner::{RepoStats, scan_repo};
-use bytewinter_core::sweep::{PlanConfig, SkipReason, plan_sweep};
+use bytewinter_core::sweep::{KeptReason, PlanConfig, SkipReason, plan_sweep};
 use fixtures::shipped;
 use fixtures::{DAY, age_files, commit_all, git, git_repo, pushed_clone, rust_project, set_mtime, stash};
-use fixtures::{symlink_dir, write_file};
+use fixtures::{set_mode, symlink_dir, write_file};
 use tempfile::tempdir;
 
 // A fixed "now". Ages are written relative to it, so the results do not depend on
@@ -262,8 +262,8 @@ fn keeps_build_output_with_work_that_exists_only_there() {
         let stats = scan_repo(&repo, &shipped()).expect("scan");
 
         assert!(stats.artifacts.is_empty(), "{expected:?} must keep target/");
-        assert_eq!(stats.kept[0].repository, PathBuf::from("target/dependency"));
-        assert_eq!(stats.kept[0].work, expected);
+        let repository = PathBuf::from("target/dependency");
+        assert_eq!(stats.kept[0].reason, KeptReason::LocalWork { repository, work: expected });
     }
 }
 
@@ -279,6 +279,21 @@ fn the_plan_names_the_build_output_it_keeps() {
     assert!(plan.items.is_empty());
     let [kept] = plan.kept.as_slice() else { panic!("one folder is kept") };
     assert_eq!((&kept.repo, &kept.artifact.path), (&repo, &PathBuf::from("target")));
+}
+
+#[test]
+fn keeps_build_output_it_is_not_allowed_to_delete() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), NOW - 200 * DAY);
+    let closed = repo.join("target/debug");
+    set_mode(&closed, 0o555);
+
+    let stats = scan_repo(&repo, &shipped()).expect("scan");
+    // Opened again before asserting, so the temporary folder can be cleaned up.
+    set_mode(&closed, 0o755);
+
+    assert!(stats.artifacts.is_empty());
+    assert_eq!(stats.kept[0].reason, KeptReason::NoPermission { path: closed });
 }
 
 #[test]

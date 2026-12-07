@@ -10,6 +10,7 @@ use crate::disk::remove_tree;
 use crate::job::{Job, Progress};
 use crate::rebuild::rebuild_steps;
 use crate::scanner::scan_repo;
+use crate::size::measure_tree;
 use crate::store::{LogEntry, Manifest, ManifestArtifact, Store, begin_sweep, log_removal, save_manifest};
 
 /// What to sweep.
@@ -22,11 +23,13 @@ pub struct SweepRequest<'a> {
     pub job: &'a Job<'a>,
 }
 
-/// A repository or directory the sweep left in place.
+/// A repository or directory the sweep did not finish.
 #[derive(Debug, Serialize)]
 pub struct Refusal {
     pub path: PathBuf,
     pub reason: String,
+    /// Bytes given back before the removal failed. 0 if nothing was deleted.
+    pub freed: u64,
 }
 
 /// What a sweep actually did.
@@ -39,7 +42,10 @@ pub struct SweepOutcome {
 impl SweepOutcome {
     /// Bytes given back to the disk.
     pub fn freed_bytes(&self) -> u64 {
-        self.removed.iter().map(|entry| entry.bytes).sum()
+        let removed: u64 = self.removed.iter().map(|entry| entry.bytes).sum();
+        let partly: u64 = self.refused.iter().map(|refusal| refusal.freed).sum();
+
+        removed + partly
     }
 }
 
@@ -76,7 +82,7 @@ fn sweep_repo(
     let confirmed = match confirm_targets(item, request) {
         Ok(confirmed) => confirmed,
         Err(error) => {
-            outcome.refused.push(Refusal { path: item.path.clone(), reason: format!("{error:#}") });
+            outcome.refused.push(Refusal { path: item.path.clone(), reason: format!("{error:#}"), freed: 0 });
             return Ok(());
         }
     };
@@ -86,7 +92,7 @@ fn sweep_repo(
     let (targets, unsafe_targets): (Vec<_>, Vec<_>) = confirmed.into_iter().partition(is_safe);
     for artifact in unsafe_targets {
         let reason = "failed the final safety check".to_owned();
-        outcome.refused.push(Refusal { path: item.path.join(artifact.path), reason });
+        outcome.refused.push(Refusal { path: item.path.join(artifact.path), reason, freed: 0 });
     }
 
     if targets.is_empty() {
@@ -105,15 +111,21 @@ fn sweep_repo(
     // point is to free the space.
     for artifact in targets {
         let path = item.path.join(&artifact.path);
-        if let Err(error) = remove_tree(&path) {
-            outcome.refused.push(Refusal { path, reason: error.to_string() });
-            continue;
-        }
+        let failure = remove_tree(&path).err();
 
-        let entry =
-            LogEntry { repo: item.path.clone(), path: artifact.path, bytes: artifact.bytes, removed_at: request.now };
-        log_removal(store, sweep_id, &entry)?;
-        outcome.removed.push(entry);
+        // A removal that fails has usually deleted some of the folder already. That
+        // space is free all the same, so it is measured and logged.
+        let left = failure.as_ref().map_or(0, |_| measure_tree(&path, &[]).bytes);
+        let freed = artifact.bytes.saturating_sub(left);
+        let entry = LogEntry { repo: item.path.clone(), path: artifact.path, bytes: freed, removed_at: request.now };
+
+        if failure.is_none() || freed > 0 {
+            log_removal(store, sweep_id, &entry)?;
+        }
+        match failure {
+            Some(error) => outcome.refused.push(Refusal { path, reason: error.to_string(), freed }),
+            None => outcome.removed.push(entry),
+        }
     }
 
     Ok(())

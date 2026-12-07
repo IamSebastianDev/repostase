@@ -64,7 +64,8 @@ Each row can be switched off in the settings, and the user can add rules of thei
 4. Skip a repo if it is pinned, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running). A repo more recent than the threshold is never swept unattended: only when the user picks it in the review.
 5. Dirty repos may be swept (only ignored artifacts are removed), but uncommitted files are shown as "kept" in the review screen.
 6. Dry-run is the default mode; every real sweep is preceded by a computed plan, and every sweep is logged (repo, path, bytes, time).
-7. Deletion is permanent (`remove_dir_all`), not Trash, because the content is regenerable and the point is to free space. Revisit if this proves too scary (see §10).
+7. A directory holding anything the app may not delete (permissions, locked files) is kept, and the plan says why. If a removal fails anyway, the result says whether the directory was partly deleted, and the freed space is counted and logged.
+8. Deletion is permanent (`remove_dir_all`), not Trash, because the content is regenerable and the point is to free space. Revisit if this proves too scary (see §10).
 
 ### Manifest
 

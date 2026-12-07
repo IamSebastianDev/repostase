@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use std::fs;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, UNIX_EPOCH};
@@ -117,4 +117,15 @@ pub fn rust_project(path: &Path, last_work: i64) -> PathBuf {
 
 pub fn symlink_dir(target: &Path, link: &Path) {
     symlink(target, link).expect("create symlink");
+}
+
+/// Sets the permissions of a file or folder.
+pub fn set_mode(path: &Path, mode: u32) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("set permissions");
+}
+
+/// Changes the access list of a path, as `chmod` takes it.
+pub fn chmod(path: &Path, args: &[&str]) {
+    let status = Command::new("chmod").args(args).arg(path).status().expect("run chmod");
+    assert!(status.success(), "chmod {args:?}");
 }

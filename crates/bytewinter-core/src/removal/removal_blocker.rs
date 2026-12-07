@@ -1,14 +1,8 @@
-use std::os::macos::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
-use rustix::fs::{Access, access};
-use walkdir::WalkDir;
-
+use crate::disk::locked_entry;
 use crate::store::{Store, latest_scan, load_roots, pinned_repos};
-
-// `UF_IMMUTABLE`, `UF_APPEND`, `SF_IMMUTABLE` and `SF_APPEND` from `sys/stat.h`.
-const LOCKED_FLAGS: u32 = 0x0000_0002 | 0x0000_0004 | 0x0002_0000 | 0x0004_0000;
+use anyhow::Result;
 
 /// Returns why `repo` may not be deleted, or `None` if it may.
 pub fn removal_blocker(store: &Store, repo: &Path) -> Result<Option<String>> {
@@ -41,33 +35,4 @@ pub fn removal_blocker(store: &Store, repo: &Path) -> Result<Option<String>> {
     }
 
     Ok(locked_entry(repo).map(|path| format!("No permission to remove {}.", path.display())))
-}
-
-/// Returns the first thing that deleting `repo` would get stuck on.
-fn locked_entry(repo: &Path) -> Option<PathBuf> {
-    // A deletion that stops halfway leaves a broken repository behind, so this is
-    // checked up front. Removing something takes write access to its folder.
-    let parent = repo.parent()?;
-    if !is_writable(parent) {
-        return Some(parent.to_path_buf());
-    }
-
-    for entry in WalkDir::new(repo) {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(error) => return Some(error.path().unwrap_or(repo).to_path_buf()),
-        };
-        let locked = entry.metadata().is_ok_and(|metadata| metadata.st_flags() & LOCKED_FLAGS != 0);
-        let closed = entry.file_type().is_dir() && !is_writable(entry.path());
-
-        if locked || closed {
-            return Some(entry.into_path());
-        }
-    }
-
-    None
-}
-
-fn is_writable(folder: &Path) -> bool {
-    access(folder, Access::WRITE_OK | Access::EXEC_OK).is_ok()
 }

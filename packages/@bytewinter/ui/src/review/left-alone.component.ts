@@ -1,13 +1,20 @@
 import { html } from '@grainular/nord';
 import { formatBytes } from '../shared/format-bytes.js';
-import type { KeptFolder, SkippedRepo, SweepPlan } from './sweep-plan.js';
+import type { KeptReason, SkippedRepo, SweepPlan } from './sweep-plan.js';
 
-const work: Record<KeptFolder['artifact']['work'], string> = {
+type LocalWork = Extract<KeptReason, { kind: 'localWork' }>['work'];
+
+const work: Record<LocalWork, string> = {
   uncommitted: 'uncommitted files',
   stash: 'stashed changes',
   unpushed: 'unpushed commits',
   unreadable: 'an unreadable repository',
 };
+
+const explain = (reason: KeptReason) =>
+  reason.kind === 'localWork'
+    ? html`${work[reason.work]} in <span class="font-mono">${reason.repository}</span>`
+    : html`no permission to remove <span class="font-mono">${reason.path}</span>`;
 
 const reasons: readonly SkippedRepo['reason'][] = ['pinned', 'building'];
 
@@ -22,7 +29,7 @@ const summarize = (skipped: readonly SkippedRepo[]) =>
 type LeftAloneProps = Pick<SweepPlan, 'kept' | 'skipped'> & { readonly failures: number };
 
 // Skipped repositories are only counted. Kept folders are named one by one,
-// because the user can act on each of them by pushing or discarding the work.
+// because the user can act on each of them: push the work or fix the permissions.
 /** What the sweep will not touch, and why. */
 export const LeftAlone = ({ kept, skipped, failures }: LeftAloneProps) => html`
   <div class="text-muted grid gap-2 py-3 text-sm">
@@ -30,7 +37,7 @@ export const LeftAlone = ({ kept, skipped, failures }: LeftAloneProps) => html`
       ({ repo, artifact }) =>
         html`<div data-part="kept">
           Kept <span class="font-mono">${repo}/${artifact.path}/</span> (${formatBytes(artifact.bytes)}):
-          ${work[artifact.work]} in <span class="font-mono">${artifact.repository}</span>
+          ${explain(artifact.reason)}
         </div>`,
     )}
     ${skipped.length > 0 ? html`<div data-part="skipped">Skipped: ${summarize(skipped)}</div>` : null}

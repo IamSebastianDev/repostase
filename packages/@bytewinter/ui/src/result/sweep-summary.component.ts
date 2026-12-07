@@ -9,20 +9,25 @@ type SweepSummaryProps = {
   readonly onDone: () => void;
 };
 
-/** What a sweep removed, and what it left in place after all. */
+/** What a sweep removed, and what it did not finish. */
 export const SweepSummary = ({ result: { removed, refused }, onDone }: SweepSummaryProps) => {
-  const freed = formatBytes(removed.reduce((sum, entry) => sum + entry.bytes, 0));
+  // A folder that failed halfway has given back some of its space too.
+  const whole = removed.reduce((sum, entry) => sum + entry.bytes, 0);
+  const total = formatBytes(refused.reduce((sum, refusal) => sum + refusal.freed, whole));
 
   return Panel({
     children: html`
-      <h2 class="m-0 text-xl font-semibold tabular-nums">${freed} freed</h2>
+      <h2 class="m-0 text-xl font-semibold tabular-nums">${total} freed</h2>
       <p class="text-muted m-0 text-sm">Folders removed: ${removed.length}</p>
       ${
         refused.length > 0
           ? html`<ul
               class="text-warning m-0 max-h-60 list-none overflow-auto overscroll-none p-0 font-mono text-xs break-all"
             >
-              ${refused.map(({ path, reason }) => html`<li>Not removed: ${path} (${reason})</li>`)}
+              ${refused.map(
+                ({ path, reason, freed }) =>
+                  html`<li>${freed > 0 ? 'Partly deleted' : 'Not removed'}: ${path} (${reason})</li>`,
+              )}
             </ul>`
           : null
       }

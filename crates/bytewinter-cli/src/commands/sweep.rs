@@ -45,6 +45,7 @@ fn print_outcome(outcome: &SweepOutcome) {
     println!("\nRemoved {} folders, freed {}", outcome.removed.len(), format_bytes(outcome.freed_bytes()));
 
     for refusal in &outcome.refused {
-        eprintln!("left in place {}: {}", refusal.path.display(), refusal.reason);
+        let what = if refusal.freed > 0 { "partly deleted" } else { "not removed" };
+        eprintln!("{what} {}: {}", refusal.path.display(), refusal.reason);
     }
 }

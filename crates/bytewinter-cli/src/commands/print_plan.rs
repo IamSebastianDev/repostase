@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use bytewinter_core::git::LocalWork;
-use bytewinter_core::sweep::{Kept, Plan, PlanItem, SkipReason};
+use bytewinter_core::sweep::{Kept, KeptReason, Plan, PlanItem, SkipReason};
 
 use crate::format::{format_age, format_bytes};
 
@@ -36,13 +38,22 @@ fn print_item(item: &PlanItem, now: i64) {
 /// Prints the folders that stay, and what keeps them.
 fn print_kept(kept: &[Kept]) {
     // Unlike skipped repositories these are named one by one: the user can act on
-    // each, by pushing or discarding the work.
+    // each, by pushing the work or fixing the permissions.
     for Kept { repo, artifact } in kept {
         let folder = repo.join(&artifact.path);
-        let repository = repo.join(&artifact.repository);
 
         println!("\nKept: {}/  {}", folder.display(), format_bytes(artifact.bytes));
-        println!("    {} in {}", describe(artifact.work), repository.display());
+        println!("    {}", explain(repo, &artifact.reason));
+    }
+}
+
+/// Says why a folder stays.
+fn explain(repo: &Path, reason: &KeptReason) -> String {
+    match reason {
+        KeptReason::LocalWork { repository, work } => {
+            format!("{} in {}", describe(*work), repo.join(repository).display())
+        }
+        KeptReason::NoPermission { path } => format!("no permission to remove {}", path.display()),
     }
 }
 

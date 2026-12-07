@@ -26,14 +26,22 @@ export type SkippedRepo = {
   readonly bytes: number;
 };
 
-/** A folder that stays because a repository inside it holds work of its own. */
+/** Why a folder stays. */
+export type KeptReason =
+  | {
+      readonly kind: 'localWork';
+      readonly repository: string;
+      readonly work: 'uncommitted' | 'stash' | 'unpushed' | 'unreadable';
+    }
+  | { readonly kind: 'noPermission'; readonly path: string };
+
+/** A build output folder the sweep keeps. */
 export type KeptFolder = {
   readonly repo: string;
   readonly artifact: {
     readonly path: string;
     readonly bytes: number;
-    readonly repository: string;
-    readonly work: 'uncommitted' | 'stash' | 'unpushed' | 'unreadable';
+    readonly reason: KeptReason;
   };
 };
 

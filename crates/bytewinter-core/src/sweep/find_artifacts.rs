@@ -6,6 +6,7 @@ use serde::Serialize;
 use walkdir::{DirEntry, WalkDir};
 
 use super::ecosystem::Ecosystem;
+use crate::disk::locked_entry;
 use crate::git::{LocalWork, is_ignored, local_only_work};
 use crate::size::measure_tree;
 
@@ -21,15 +22,31 @@ pub struct Artifact {
     pub newest_mtime: Option<i64>,
 }
 
-/// A build output directory that stays because of a repository inside it.
+/// Why a build output directory stays.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+// `tag` writes the variant's name into a `kind` field, which the UI branches on.
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum KeptReason {
+    /// A repository inside holds work that exists only there.
+    LocalWork {
+        /// Relative to the repository root.
+        repository: PathBuf,
+        work: LocalWork,
+    },
+    /// Something inside may not be deleted.
+    NoPermission {
+        /// Absolute, since it can be the folder around the output.
+        path: PathBuf,
+    },
+}
+
+/// A build output directory that stays.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KeptArtifact {
     /// Relative to the repository root.
     pub path: PathBuf,
     pub bytes: u64,
-    /// The repository holding the work, relative to the repository root.
-    pub repository: PathBuf,
-    pub work: LocalWork,
+    pub reason: KeptReason,
 }
 
 /// The build output of a repository.
@@ -60,6 +77,7 @@ pub fn find_artifacts(
     // 3. It holds no tracked file.
     // 4. Git ignores it.
     // 5. No repository inside it holds work that exists only there.
+    // 6. All of it may be deleted.
     //
     // The cheap checks come first, so git is only asked about real candidates. We
     // walk the whole repository, because monorepos keep build output in many
@@ -156,16 +174,27 @@ fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem)
     let measure = measure_tree(path, &[]);
     let bytes = measure.bytes;
 
-    // A clone inside build output can be cloned again, unless someone worked in it:
-    // a dependency patched in `node_modules/`, an editable install in `.venv/`.
-    if let Some((repository, work)) = first_local_work(&measure.repositories) {
-        let repository = repository.strip_prefix(repo)?.to_path_buf();
-        return Ok(Some(Finding::Kept(KeptArtifact { path: relative, bytes, repository, work })));
+    if let Some(reason) = reason_to_keep(repo, path, &measure.repositories)? {
+        return Ok(Some(Finding::Kept(KeptArtifact { path: relative, bytes, reason })));
     }
 
     let newest_mtime = measure.newest_mtime;
     let artifact = Artifact { path: relative, ecosystem: ecosystem.name.clone(), bytes, newest_mtime };
     Ok(Some(Finding::Removable(artifact)))
+}
+
+/// Returns why a confirmed artifact still has to stay, if it does.
+fn reason_to_keep(repo: &Path, path: &Path, repositories: &[PathBuf]) -> Result<Option<KeptReason>> {
+    // A clone inside build output can be cloned again, unless someone worked in it:
+    // a dependency patched in `node_modules/`, an editable install in `.venv/`.
+    if let Some((repository, work)) = first_local_work(repositories) {
+        let repository = repository.strip_prefix(repo)?.to_path_buf();
+        return Ok(Some(KeptReason::LocalWork { repository, work }));
+    }
+
+    // Left over from `sudo` or a container, say. Starting on it would remove part of
+    // the folder and then fail.
+    Ok(locked_entry(path).map(|path| KeptReason::NoPermission { path }))
 }
 
 /// Returns the first repository with local-only work, and what it is.

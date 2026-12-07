@@ -18,7 +18,7 @@ pub use allowlist::allowlist;
 pub use built_in_ecosystems::built_in_ecosystems;
 pub use ecosystem::Ecosystem;
 pub use execute_sweep::{Refusal, SweepOutcome, SweepRequest, execute_sweep};
-pub use find_artifacts::{Artifact, Findings, KeptArtifact, find_artifacts};
+pub use find_artifacts::{Artifact, Findings, KeptArtifact, KeptReason, find_artifacts};
 pub use load_plan_config::{load_plan_config, stored_plan_config};
 pub use plan_sweep::{Kept, Plan, PlanConfig, PlanItem, SkipReason, Skipped, plan_sweep};
 pub use prepare_repo_sweep::prepare_repo_sweep;

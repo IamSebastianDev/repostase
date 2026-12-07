@@ -8,7 +8,7 @@ use bytewinter_core::scanner::{scan_repo, scan_roots};
 use bytewinter_core::store::{Store, open_store, pending_manifest, sweep_log, swept_repos};
 use bytewinter_core::sweep::{Plan, PlanConfig, RepoState, SweepRequest, execute_sweep, plan_sweep, repo_state};
 use fixtures::shipped;
-use fixtures::{DAY, age_files, pushed_clone, rust_project, set_mtime, symlink_dir, write_file};
+use fixtures::{DAY, age_files, chmod, pushed_clone, rust_project, set_mtime, symlink_dir, write_file};
 use tempfile::{TempDir, tempdir};
 
 // Far in the future, so that anything a test writes right now counts as old unless
@@ -203,4 +203,23 @@ fn cancelling_stops_between_repositories() {
     assert_eq!(outcome.removed.len(), 1);
     let untouched = [repo, second].iter().filter(|path| path.join("target").exists()).count();
     assert_eq!(untouched, 1);
+}
+
+#[test]
+fn a_removal_that_fails_halfway_reports_what_it_freed() {
+    let (_sandbox, root, repo, store) = stale_project();
+    let target = repo.join("target");
+    let plan = review(&root);
+    // An access list is not something the plan looks at, so this fails only once
+    // the folder has been emptied.
+    chmod(&target, &["+a", "everyone deny delete"]);
+
+    let outcome = sweep(&store, &[root], &plan);
+    chmod(&target, &["-N"]);
+
+    assert!(target.exists() && !target.join("debug").exists());
+    assert!(outcome.removed.is_empty());
+    assert!(outcome.refused[0].freed > 0);
+    assert_eq!(outcome.freed_bytes(), outcome.refused[0].freed);
+    assert_eq!(sweep_log(&store).expect("log")[0].bytes, outcome.refused[0].freed);
 }
