@@ -29,4 +29,6 @@ export type Settings = {
   readonly rules: Rules;
   /** Application that opens repositories; empty picks an installed one. */
   readonly editor: string;
+  /** Name of the colour theme. */
+  readonly theme: string;
 };

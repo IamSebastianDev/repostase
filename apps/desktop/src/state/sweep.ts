@@ -3,6 +3,7 @@ import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { restoreJob } from './restore.js';
+import { applyTheme } from './theme.js';
 
 /** A dry run as the shell hands it over. */
 type Review = {
@@ -119,7 +120,10 @@ const openRepo = (repo: string) => orHome(() => showDetail(repo))();
 // A refused value keeps the user on the settings, next to the reason.
 const saveSettings = (settings: Settings, autostart: boolean) =>
   void invoke('update_settings', { settings, autostart }).then(
-    () => back(),
+    () => {
+      void applyTheme();
+      return back();
+    },
     (error: unknown) => showSettings(String(error)),
   );
 

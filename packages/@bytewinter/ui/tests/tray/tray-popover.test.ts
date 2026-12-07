@@ -14,6 +14,7 @@ const schedule = {
     paused: false,
     rules: { toggled: {}, custom: [] },
     editor: '',
+    theme: 'frost',
   },
   nextRun: overview.scannedAt + 3 * 60 * 60 + 12 * 60,
 };
