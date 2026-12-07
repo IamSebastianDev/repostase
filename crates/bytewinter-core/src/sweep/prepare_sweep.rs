@@ -1,20 +1,21 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
+use super::load_plan_config::load_plan_config;
 use super::plan_sweep::{Plan, PlanConfig, plan_sweep};
 use crate::clock::unix_now;
 use crate::job::Job;
 use crate::scanner::{ScanReport, resolve_paths, scan_roots};
-use crate::store::{open_store, restore_times};
+use crate::store::open_store;
 
 /// What to plan a sweep from.
 #[derive(Clone, Copy)]
 pub struct PrepareRequest<'a> {
     pub roots: &'a [PathBuf],
     pub store_path: &'a Path,
-    pub stale_after_days: i64,
+    /// Overrides the threshold from the settings.
+    pub stale_after_days: Option<i64>,
     pub job: &'a Job<'a>,
 }
 
@@ -37,20 +38,21 @@ pub fn prepare_sweep(request: &PrepareRequest) -> Result<PreparedSweep> {
     let now = unix_now();
     let report = scan_roots(&roots, request.job)?;
 
-    let restored_at = previous_restores(request.store_path)?;
-    let config = PlanConfig { stale_after_days: request.stale_after_days, restored_at, ..PlanConfig::default() };
+    let stored = stored_config(request.store_path)?;
+    let stale_after_days = request.stale_after_days.unwrap_or(stored.stale_after_days);
+    let config = PlanConfig { stale_after_days, ..stored };
     let plan = plan_sweep(&report.repos, &config, now);
 
     Ok(PreparedSweep { roots, report, config, plan, now })
 }
 
-/// Reads when repositories were restored, if there is a database yet.
-fn previous_restores(store_path: &Path) -> Result<HashMap<PathBuf, i64>> {
+/// Reads pins, threshold and restores, if there is a database yet.
+fn stored_config(store_path: &Path) -> Result<PlanConfig> {
     // A dry run should not create files, and without a database nothing has ever
-    // been restored.
+    // been pinned, changed or restored.
     if !store_path.exists() {
-        return Ok(HashMap::new());
+        return Ok(PlanConfig::default());
     }
 
-    restore_times(&open_store(store_path)?)
+    load_plan_config(&open_store(store_path)?)
 }

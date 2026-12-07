@@ -3,7 +3,7 @@ use std::path::Path;
 use anyhow::Result;
 use bytewinter_core::job::Job;
 use bytewinter_core::store::{default_store_path, load_roots, open_store, save_scan};
-use bytewinter_core::sweep::{PlanConfig, PrepareRequest, PreparedSweep, prepare_repo_sweep, prepare_sweep};
+use bytewinter_core::sweep::{PrepareRequest, PreparedSweep, prepare_repo_sweep, prepare_sweep};
 use tauri::AppHandle;
 
 use super::emit_progress::emit_progress;
@@ -17,8 +17,7 @@ pub fn scan_and_plan(app: &AppHandle, session: &Session, only: Option<&Path>) ->
     // Scan and plan, reporting progress to the windows.
     let on_progress = emit_progress(app);
     let job = Job { cancel: &session.cancel, on_progress: &on_progress };
-    let stale_after_days = PlanConfig::default().stale_after_days;
-    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days, job: &job };
+    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days: None, job: &job };
     if let Some(repo) = only {
         return prepare_repo_sweep(&request, repo);
     }

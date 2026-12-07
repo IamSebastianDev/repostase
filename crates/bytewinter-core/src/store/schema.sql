@@ -77,3 +77,15 @@ CREATE TABLE IF NOT EXISTS manifests (
 CREATE TABLE IF NOT EXISTS roots (
     path TEXT PRIMARY KEY
 );
+
+-- What the user chose, as one JSON document, so settings can be added without new
+-- columns. The check keeps it a single row.
+CREATE TABLE IF NOT EXISTS settings (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),
+    value TEXT NOT NULL
+);
+
+-- Repositories that are never swept.
+CREATE TABLE IF NOT EXISTS pins (
+    path TEXT PRIMARY KEY
+);

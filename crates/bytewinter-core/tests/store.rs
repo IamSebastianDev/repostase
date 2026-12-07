@@ -24,7 +24,7 @@ fn every_scan_is_kept_as_a_snapshot_for_the_history() {
     let second = scan_roots(&roots, &Job::unattended()).expect("scan");
     save_scan(&mut store, &second).expect("save");
 
-    let history = scan_history(&store).expect("history");
+    let history = scan_history(&store, &roots).expect("history");
     let repo_counts: Vec<_> = history.iter().map(|point| point.repos).collect();
     assert_eq!(repo_counts, [2, 3]);
     assert_eq!(history[1].regenerable_bytes, second.reclaimable_bytes());

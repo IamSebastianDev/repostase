@@ -1,10 +1,15 @@
+use std::path::PathBuf;
+
 use anyhow::Result;
-use rusqlite::Row;
+use rusqlite::{Row, params};
+use serde::Serialize;
 
 use super::open_store::Store;
+use super::save_scan::join_roots;
 
 /// Totals of one stored scan.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScanSummary {
     pub scan_id: i64,
     pub scanned_at: i64,
@@ -13,8 +18,8 @@ pub struct ScanSummary {
     pub regenerable_bytes: u64,
 }
 
-/// Returns the totals of every stored scan, oldest first.
-pub fn scan_history(store: &Store) -> Result<Vec<ScanSummary>> {
+/// Returns the totals of every stored scan of exactly these roots, oldest first.
+pub fn scan_history(store: &Store, roots: &[PathBuf]) -> Result<Vec<ScanSummary>> {
     // SQLite does the adding up, so we never load every repository of every scan
     // just to draw a line. `LEFT JOIN` keeps scans that found nothing, and
     // `COALESCE` turns their empty sums into zero.
@@ -22,12 +27,13 @@ pub fn scan_history(store: &Store) -> Result<Vec<ScanSummary>> {
             COALESCE(SUM(git_bytes + source_bytes + other_bytes + regenerable_bytes), 0),
             COALESCE(SUM(regenerable_bytes), 0)
         FROM scans LEFT JOIN repo_stats ON repo_stats.scan_id = scans.id
+        WHERE scans.roots = ?1
         GROUP BY scans.id
         ORDER BY scans.scanned_at, scans.id";
 
     // Collecting into a `Result` stops at the first row that cannot be read.
     let mut statement = store.connection.prepare(sql)?;
-    let rows = statement.query_map([], to_summary)?;
+    let rows = statement.query_map(params![join_roots(roots)], to_summary)?;
     let summaries = rows.collect::<rusqlite::Result<_>>()?;
 
     Ok(summaries)

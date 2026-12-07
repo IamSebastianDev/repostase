@@ -5,8 +5,8 @@ use anyhow::Result;
 use bytewinter_core::clock::unix_now;
 use bytewinter_core::job::Job;
 use bytewinter_core::scanner::{RepoStats, ScanReport, resolve_paths, scan_roots};
-use bytewinter_core::store::{default_store_path, open_store, restore_times, save_scan, swept_repos};
-use bytewinter_core::sweep::{PlanConfig, RepoState, repo_state};
+use bytewinter_core::store::{default_store_path, open_store, save_scan, swept_repos};
+use bytewinter_core::sweep::{PlanConfig, RepoState, load_plan_config, repo_state};
 
 use super::print_failures::print_failures;
 use crate::format::{format_age, format_bytes};
@@ -25,7 +25,7 @@ pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
 
     print_summary(&report);
     println!("Snapshot saved to {}\n", store_path.display());
-    let config = PlanConfig { restored_at: restore_times(&store)?, ..PlanConfig::default() };
+    let config = load_plan_config(&store)?;
     print_repos(&report, &config, &swept_repos(&store)?);
     print_failures(&report.failures);
     Ok(())

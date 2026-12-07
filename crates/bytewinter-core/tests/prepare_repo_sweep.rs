@@ -19,7 +19,7 @@ fn sweeping_one_repository_plans_nothing_else() {
     rust_project(&chosen.join("vendor/inner"), LAST_WORK);
     let store_path = sandbox.path().join("data/bytewinter.db");
     let job = Job::unattended();
-    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days: 90, job: &job };
+    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days: None, job: &job };
 
     let prepared = prepare_repo_sweep(&request, &chosen).expect("prepare");
 
@@ -36,7 +36,7 @@ fn a_repository_outside_the_chosen_folders_is_refused() {
     let outside = rust_project(&sandbox.path().join("elsewhere"), LAST_WORK);
     let store_path = sandbox.path().join("data/bytewinter.db");
     let job = Job::unattended();
-    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days: 90, job: &job };
+    let request = PrepareRequest { roots: &roots, store_path: &store_path, stale_after_days: None, job: &job };
 
     assert!(prepare_repo_sweep(&request, &outside).is_err());
 }

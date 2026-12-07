@@ -51,12 +51,3 @@ pub fn sweep_log(store: &Store) -> Result<Vec<LogEntry>> {
 
     Ok(entries)
 }
-
-/// Returns the bytes freed by every sweep so far.
-pub fn reclaimed_bytes(store: &Store) -> Result<u64> {
-    // `COALESCE` gives zero before the first sweep, when there is nothing to sum.
-    let sql = "SELECT COALESCE(SUM(bytes), 0) FROM sweep_items";
-    let bytes: i64 = store.connection.query_row(sql, [], |row| row.get(0))?;
-
-    Ok(bytes as u64)
-}

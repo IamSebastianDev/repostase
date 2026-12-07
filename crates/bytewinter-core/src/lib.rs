@@ -10,6 +10,7 @@ pub mod job;
 pub mod overview;
 pub mod rebuild;
 pub mod scanner;
+pub mod schedule;
 pub mod size;
 pub mod store;
 pub mod sweep;

@@ -11,9 +11,10 @@ use clap::Args;
 pub struct PlanArgs {
     #[arg(required = true)]
     pub roots: Vec<PathBuf>,
-    /// A repository is stale after this many days without activity.
-    #[arg(long, default_value_t = 90)]
-    pub stale_days: i64,
+    /// A repository is stale after this many days without activity. Defaults to
+    /// the app's setting, or 90.
+    #[arg(long)]
+    pub stale_days: Option<i64>,
     /// Database file; defaults to the app's Application Support folder.
     #[arg(long)]
     pub db: Option<PathBuf>,

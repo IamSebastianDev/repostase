@@ -72,7 +72,9 @@ fn scan_stores_a_snapshot_and_reports_what_can_be_reclaimed() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Scanned 1 repositories"), "{stdout}");
-    let history = scan_history(&open_store(&db).expect("open store")).expect("history");
+    // Snapshots record the roots as resolved paths.
+    let roots = [root.path().canonicalize().expect("resolve")];
+    let history = scan_history(&open_store(&db).expect("open store"), &roots).expect("history");
     assert_eq!(history.len(), 1);
     assert!(history[0].regenerable_bytes >= 128 * 1024);
 }
