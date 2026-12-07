@@ -4,11 +4,10 @@ use std::time::Instant;
 use anyhow::Result;
 use bytewinter_core::clock::unix_now;
 use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, rebuild_repo};
-use bytewinter_core::scanner::scan_repo;
+use bytewinter_core::scanner::{resolve_paths, scan_repo};
 use bytewinter_core::store::{default_store_path, open_store};
 
 use super::cancel_on_interrupt::cancel_on_interrupt;
-use super::resolve_paths::resolve_paths;
 use crate::format::format_bytes;
 
 /// Rebuilds a swept repository, printing the output of the build tools.

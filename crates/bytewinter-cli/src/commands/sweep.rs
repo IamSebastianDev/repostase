@@ -1,17 +1,17 @@
 use anyhow::Result;
 use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::store::open_store;
-use bytewinter_core::sweep::{SweepOutcome, SweepRequest, execute_sweep};
+use bytewinter_core::sweep::{PreparedSweep, SweepOutcome, SweepRequest, execute_sweep};
 
 use super::cancel_on_interrupt::cancel_on_interrupt;
-use super::prepare_plan::{PlanArgs, PreparedPlan, prepare_plan};
+use super::prepare_plan::{PlanArgs, prepare_plan};
 use super::print_failures::print_failures;
 use super::print_plan::print_plan;
 use crate::format::format_bytes;
 
 /// Shows the plan and, only when `confirmed`, deletes what it lists.
 pub fn sweep(args: PlanArgs, confirmed: bool) -> Result<()> {
-    let prepared = prepare_plan(args)?;
+    let (store_path, prepared) = prepare_plan(args)?;
     print_plan(&prepared.plan, prepared.now);
     print_failures(&prepared.report.failures);
 
@@ -21,7 +21,7 @@ pub fn sweep(args: PlanArgs, confirmed: bool) -> Result<()> {
         return Ok(());
     }
 
-    let PreparedPlan { roots, store_path, config, plan, now, .. } = prepared;
+    let PreparedSweep { roots, config, plan, now, .. } = prepared;
     let store = open_store(&store_path)?;
     let cancel = cancel_on_interrupt()?;
     let job = Job { cancel: &cancel, on_progress: &print_progress };

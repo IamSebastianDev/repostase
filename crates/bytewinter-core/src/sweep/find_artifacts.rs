@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use serde::Serialize;
 use walkdir::{DirEntry, WalkDir};
 
 use super::ecosystem::Ecosystem;
@@ -9,7 +10,8 @@ use crate::git::{LocalWork, is_ignored, local_only_work};
 use crate::size::measure_tree;
 
 /// A regenerable directory inside a repository.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Artifact {
     /// Relative to the repository root.
     pub path: PathBuf,
@@ -20,7 +22,7 @@ pub struct Artifact {
 }
 
 /// A build output directory that stays because of a repository inside it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KeptArtifact {
     /// Relative to the repository root.
     pub path: PathBuf,

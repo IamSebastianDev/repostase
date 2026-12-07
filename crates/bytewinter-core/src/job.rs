@@ -1,7 +1,10 @@
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use serde::Serialize;
+
 /// How far a long job has come.
+#[derive(Clone, Serialize)]
 pub struct Progress<'a> {
     pub done: usize,
     pub total: usize,

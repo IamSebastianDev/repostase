@@ -6,7 +6,6 @@ mod plan;
 mod prepare_plan;
 mod print_failures;
 mod print_plan;
-mod resolve_paths;
 mod restore;
 mod scan;
 mod sweep;

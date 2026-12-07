@@ -1,15 +1,10 @@
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Result;
-use bytewinter_core::clock::unix_now;
 use bytewinter_core::job::Job;
-use bytewinter_core::scanner::{ScanReport, scan_roots};
-use bytewinter_core::store::{default_store_path, open_store, restore_times};
-use bytewinter_core::sweep::{Plan, PlanConfig, plan_sweep};
+use bytewinter_core::store::default_store_path;
+use bytewinter_core::sweep::{PrepareRequest, PreparedSweep, prepare_sweep};
 use clap::Args;
-
-use super::resolve_paths::resolve_paths;
 
 /// Arguments shared by `plan` and `sweep`.
 #[derive(Args)]
@@ -24,39 +19,13 @@ pub struct PlanArgs {
     pub db: Option<PathBuf>,
 }
 
-/// A freshly computed plan and what it was computed from.
-pub struct PreparedPlan {
-    pub roots: Vec<PathBuf>,
-    pub store_path: PathBuf,
-    pub report: ScanReport,
-    pub config: PlanConfig,
-    pub plan: Plan,
-    pub now: i64,
-}
-
-/// Scans the roots and plans a sweep.
-pub fn prepare_plan(args: PlanArgs) -> Result<PreparedPlan> {
-    // We scan fresh instead of reading the last snapshot: a plan decides what may be
-    // deleted, so it has to be based on what is on disk now, not yesterday.
-    let roots = resolve_paths(&args.roots)?;
+/// Plans a sweep as the arguments ask, and returns the database it was planned with.
+pub fn prepare_plan(args: PlanArgs) -> Result<(PathBuf, PreparedSweep)> {
     let store_path = args.db.map_or_else(default_store_path, Ok)?;
-    let now = unix_now();
-    let report = scan_roots(&roots, &Job::unattended())?;
+    let job = Job::unattended();
+    let request =
+        PrepareRequest { roots: &args.roots, store_path: &store_path, stale_after_days: args.stale_days, job: &job };
+    let prepared = prepare_sweep(&request)?;
 
-    let restored_at = previous_restores(&store_path)?;
-    let config = PlanConfig { stale_after_days: args.stale_days, restored_at, ..PlanConfig::default() };
-    let plan = plan_sweep(&report.repos, &config, now);
-
-    Ok(PreparedPlan { roots, store_path, report, config, plan, now })
-}
-
-/// Reads when repositories were restored, if there is a database yet.
-fn previous_restores(store_path: &Path) -> Result<HashMap<PathBuf, i64>> {
-    // A dry run should not create files, and without a database nothing has ever
-    // been restored.
-    if !store_path.exists() {
-        return Ok(HashMap::new());
-    }
-
-    restore_times(&open_store(store_path)?)
+    Ok((store_path, prepared))
 }

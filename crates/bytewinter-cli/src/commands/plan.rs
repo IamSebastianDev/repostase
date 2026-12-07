@@ -6,7 +6,7 @@ use super::print_plan::print_plan;
 
 /// Prints what a sweep would remove right now. Deletes nothing.
 pub fn plan(args: PlanArgs) -> Result<()> {
-    let prepared = prepare_plan(args)?;
+    let (_, prepared) = prepare_plan(args)?;
 
     println!("Sweep plan (dry run, nothing is deleted)");
     print_plan(&prepared.plan, prepared.now);

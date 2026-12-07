@@ -72,3 +72,8 @@ CREATE TABLE IF NOT EXISTS manifests (
     steps       TEXT    NOT NULL,
     restored_at INTEGER
 );
+
+-- The folders chosen to be scanned.
+CREATE TABLE IF NOT EXISTS roots (
+    path TEXT PRIMARY KEY
+);

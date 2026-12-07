@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use anyhow::{Result, bail};
+use serde::Serialize;
 
 use super::ecosystem::ALLOWLIST;
 use super::find_artifacts::Artifact;
@@ -23,14 +24,14 @@ pub struct SweepRequest<'a> {
 }
 
 /// A repository or directory the sweep left in place.
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Refusal {
     pub path: PathBuf,
     pub reason: String,
 }
 
 /// What a sweep actually did.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct SweepOutcome {
     pub removed: Vec<LogEntry>,
     pub refused: Vec<Refusal>,

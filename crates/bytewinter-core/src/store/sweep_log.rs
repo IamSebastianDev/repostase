@@ -2,11 +2,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use rusqlite::params;
+use serde::Serialize;
 
 use super::open_store::Store;
 
 /// One removed directory, as logged.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LogEntry {
     pub repo: PathBuf,
     /// Relative to the repository root.

@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+use serde::Serialize;
+
 use super::find_artifacts::{Artifact, KeptArtifact};
 use crate::scanner::RepoStats;
 
@@ -29,7 +31,8 @@ impl Default for PlanConfig {
 }
 
 /// Why a repository with build output is left alone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum SkipReason {
     Pinned,
     /// Recently worked on, or without any recorded activity.
@@ -39,6 +42,8 @@ pub enum SkipReason {
 }
 
 /// A repository the sweep would clean.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PlanItem {
     pub path: PathBuf,
     pub last_activity: Option<i64>,
@@ -49,6 +54,7 @@ pub struct PlanItem {
 }
 
 /// A repository the sweep would leave alone.
+#[derive(Serialize)]
 pub struct Skipped {
     pub path: PathBuf,
     pub reason: SkipReason,
@@ -56,6 +62,7 @@ pub struct Skipped {
 }
 
 /// Build output of a stale repository that stays.
+#[derive(Serialize)]
 pub struct Kept {
     pub repo: PathBuf,
     pub artifact: KeptArtifact,
@@ -64,6 +71,7 @@ pub struct Kept {
 // The plan is data, separate from the deleting. That is what makes "review first"
 // possible: the user sees exactly the list that would be acted on.
 /// What a sweep would do right now.
+#[derive(Serialize)]
 pub struct Plan {
     pub items: Vec<PlanItem>,
     pub skipped: Vec<Skipped>,

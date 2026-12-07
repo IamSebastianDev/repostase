@@ -4,12 +4,11 @@ use std::path::PathBuf;
 use anyhow::Result;
 use bytewinter_core::clock::unix_now;
 use bytewinter_core::job::Job;
-use bytewinter_core::scanner::{RepoStats, ScanReport, scan_roots};
+use bytewinter_core::scanner::{RepoStats, ScanReport, resolve_paths, scan_roots};
 use bytewinter_core::store::{default_store_path, open_store, restore_times, save_scan, swept_repos};
 use bytewinter_core::sweep::{PlanConfig, RepoState, repo_state};
 
 use super::print_failures::print_failures;
-use super::resolve_paths::resolve_paths;
 use crate::format::{format_age, format_bytes};
 
 /// Scans the roots, stores the snapshot and prints a summary.

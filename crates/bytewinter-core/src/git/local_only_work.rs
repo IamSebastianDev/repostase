@@ -1,12 +1,14 @@
 use std::path::Path;
 
 use anyhow::Result;
+use serde::Serialize;
 
 use super::is_repository_root::is_repository_root;
 use super::run_git::run_git;
 
 /// Work in a repository that no remote can give back.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum LocalWork {
     /// Modified, staged or untracked files.
     Uncommitted,

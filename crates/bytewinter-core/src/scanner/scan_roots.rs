@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Result, bail};
 use rayon::prelude::*;
+use serde::Serialize;
 
 use super::find_repos::find_repos;
 use super::repo_stats::RepoStats;
@@ -11,6 +12,7 @@ use crate::clock::unix_now;
 use crate::job::{Job, Progress};
 
 /// A repository that could not be scanned.
+#[derive(Serialize)]
 pub struct ScanFailure {
     pub path: PathBuf,
     pub error: String,

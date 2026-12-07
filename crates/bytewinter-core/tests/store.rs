@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::scanner::scan_roots;
-use bytewinter_core::store::{open_store, save_scan, scan_history};
+use bytewinter_core::store::{load_roots, open_store, save_roots, save_scan, scan_history};
 use fixtures::{DAY, git_repo, rust_project};
 use tempfile::tempdir;
 
@@ -68,4 +68,20 @@ fn a_cancelled_scan_reports_nothing_rather_than_part_of_the_drive() {
     let job = Job { cancel: &cancel, on_progress: &stop };
 
     assert!(scan_roots(&[root.path().to_path_buf()], &job).is_err());
+}
+
+#[test]
+fn the_chosen_folders_are_remembered_until_others_are_chosen() {
+    let data = tempdir().expect("tempdir");
+    let path = data.path().join("bytewinter.db");
+    let old = [data.path().join("old")];
+    let new = [data.path().join("new")];
+
+    let store = open_store(&path).expect("open store");
+    save_roots(&store, &old).expect("save");
+    save_roots(&store, &new).expect("save");
+    drop(store);
+
+    let reopened = open_store(&path).expect("open store");
+    assert_eq!(load_roots(&reopened).expect("load"), new);
 }
