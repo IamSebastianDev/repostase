@@ -82,7 +82,9 @@ fn plan_lists_the_folders_a_sweep_would_remove_and_deletes_nothing() {
     let root = tempdir().expect("tempdir");
     stale_rust_project(&root.path().join("demo"));
 
-    let output = bytewinter(&["plan", text(root.path())]);
+    let db = root.path().join("data/bytewinter.db");
+
+    let output = bytewinter(&["plan", "--db", text(&db), text(root.path())]);
 
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -100,4 +102,36 @@ fn an_unavailable_root_is_an_error() {
     let output = bytewinter(&["plan", text(&missing)]);
 
     assert!(!output.status.success());
+}
+
+#[test]
+fn sweep_deletes_only_when_confirmed() {
+    let root = tempdir().expect("tempdir");
+    stale_rust_project(&root.path().join("demo"));
+    let db = root.path().join("data/bytewinter.db");
+    let output_file = root.path().join("demo/target/debug/demo");
+
+    let dry_run = bytewinter(&["sweep", "--db", text(&db), text(root.path())]);
+    let kept = output_file.exists();
+    let confirmed = bytewinter(&["sweep", "--yes", "--db", text(&db), text(root.path())]);
+
+    assert!(dry_run.status.success() && kept, "a sweep without --yes deletes nothing");
+    assert!(confirmed.status.success(), "{}", String::from_utf8_lossy(&confirmed.stderr));
+    assert!(!root.path().join("demo/target").exists());
+    assert!(root.path().join("demo/src/main.rs").exists());
+}
+
+#[test]
+fn inherited_git_variables_do_not_redirect_the_answers() {
+    let root = tempdir().expect("tempdir");
+    stale_rust_project(&root.path().join("demo"));
+    let db = root.path().join("data/bytewinter.db");
+
+    // As if started from a git hook of some other repository.
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bytewinter"));
+    command.args(["plan", "--db", text(&db), text(root.path())]).env("GIT_DIR", root.path().join("elsewhere"));
+    let output = command.output().expect("run bytewinter");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("in 1 repositories"), "{stdout}{}", String::from_utf8_lossy(&output.stderr));
 }

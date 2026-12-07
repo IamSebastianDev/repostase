@@ -1,16 +1,22 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 use super::nested_repos::nested_repos;
 use super::repo_stats::RepoStats;
 use crate::code::count_code;
-use crate::git::{commit_history, tracked_files, working_state};
+use crate::git::{commit_history, is_repository_root, tracked_files, working_state};
 use crate::size::{SizeBreakdown, TreeMeasure, measure_tree};
-use crate::sweep::{ALLOWLIST, Artifact, find_artifacts};
+use crate::sweep::{ALLOWLIST, Artifact, Findings, find_artifacts};
 
 /// Collects the statistics of a single repository.
 pub fn scan_repo(repo: &Path) -> Result<RepoStats> {
+    // Everything below asks git about this folder, so first make sure git agrees
+    // that this folder is the repository.
+    if !is_repository_root(repo)? {
+        bail!("git resolves {} to a different repository", repo.display());
+    }
+
     // Repositories inside this one are scanned on their own. Counting them here too
     // would report their disk usage twice, and would let this repository sweep
     // their build output regardless of their pins or recent work. So we find them
@@ -19,7 +25,7 @@ pub fn scan_repo(repo: &Path) -> Result<RepoStats> {
     let tracked = own_tracked_files(repo, &nested)?;
 
     // Gather the independent facts.
-    let artifacts = find_artifacts(repo, &tracked, &nested, &ALLOWLIST)?;
+    let Findings { removable: artifacts, kept } = find_artifacts(repo, &tracked, &nested, &ALLOWLIST)?;
     let history = commit_history(repo);
     let state = working_state(repo)?;
     let languages = count_code(repo, &relative_paths(repo, &nested));
@@ -46,6 +52,7 @@ pub fn scan_repo(repo: &Path) -> Result<RepoStats> {
         files,
         languages,
         artifacts,
+        kept,
     })
 }
 

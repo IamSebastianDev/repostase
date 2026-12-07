@@ -59,7 +59,7 @@ The list is user-extendable. Opt-in only (off by default): `dist/`, `build/` wit
 
 1. Only delete a path that `git check-ignore` confirms is ignored **and** contains no tracked files (`git ls-files` empty under it).
 2. Only delete directories on the allowlist, next to their marker.
-3. Never follow symlinks. Never resolve outside the repo root. Never delete a repo root, `.git`, or the scan root.
+3. Never follow symlinks. Never resolve outside the repo root. Never delete a repo root, its `.git`, or the scan root. A repository cloned inside an artifact directory goes with it only if it holds no local-only work (uncommitted or untracked files, a stash, unpushed commits). Otherwise, or if git cannot tell, the directory is kept and the plan says why.
 4. Skip a repo if it is pinned, is more recent than the threshold, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running).
 5. Dirty repos may be swept (only ignored artifacts are removed), but uncommitted files are shown as "kept" in the review screen.
 6. Dry-run is the default mode; every real sweep is preceded by a computed plan, and every sweep is logged (repo, path, bytes, time).

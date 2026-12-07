@@ -10,6 +10,8 @@ pub struct TreeMeasure {
     pub bytes: u64,
     /// Unix time of the newest modified file, `None` without files.
     pub newest_mtime: Option<i64>,
+    /// Folders in the tree that contain a `.git` entry, sorted.
+    pub repositories: Vec<PathBuf>,
 }
 
 /// Size of the units `st_blocks` counts in, whatever the filesystem block size.
@@ -20,12 +22,20 @@ pub fn measure_tree(path: &Path, excluded: &[PathBuf]) -> TreeMeasure {
     // Unreadable entries count as zero: a slightly low number is more useful than
     // no number at all.
     let walk = WalkDir::new(path).into_iter().filter_entry(|entry| !is_excluded(entry.path(), excluded));
-    let readable = walk.filter_map(Result::ok).filter_map(|entry| entry.metadata().ok());
+    let readable = walk.filter_map(Result::ok);
 
-    // Walking is the expensive part, so size and newest mtime are collected
-    // together.
+    // Walking is the expensive part, so everything we want to know about the tree
+    // is collected in one go.
     let mut total = TreeMeasure::default();
-    for metadata in readable {
+    for entry in readable {
+        if entry.file_name() == ".git" {
+            total.repositories.extend(entry.path().parent().map(Path::to_path_buf));
+        }
+
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+
         // Allocated blocks rather than logical size: APFS clones and sparse files
         // make the logical size misleading, and blocks are what deleting gives back.
         total.bytes += metadata.blocks() * BLOCK_BYTES;
@@ -37,6 +47,7 @@ pub fn measure_tree(path: &Path, excluded: &[PathBuf]) -> TreeMeasure {
         }
     }
 
+    total.repositories.sort();
     total
 }
 

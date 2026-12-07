@@ -58,6 +58,25 @@ pub fn git(repo: &Path, args: &[&str]) {
     assert!(status.success(), "git {args:?} failed");
 }
 
+/// Clones a one-commit upstream, created next to `root`, into `destination`.
+pub fn pushed_clone(root: &Path, destination: &Path) -> PathBuf {
+    // A real remote, so git has remote branches to compare against.
+    let upstream = git_repo(&root.join("upstream"));
+    write_file(&upstream.join("lib.txt"), "published\n");
+    commit_all(&upstream, 1_000_000_000);
+
+    let (from, to) = (upstream.to_str().expect("utf-8"), destination.to_str().expect("utf-8"));
+    git(root, &["clone", "--quiet", from, to]);
+    destination.to_path_buf()
+}
+
+/// Stashes the changes of a repository.
+pub fn stash(repo: &Path) {
+    let mut args = IDENTITY.to_vec();
+    args.extend(["stash", "--quiet"]);
+    git(repo, &args);
+}
+
 pub fn set_mtime(path: &Path, unix_time: i64) {
     let file = fs::OpenOptions::new().write(true).open(path).expect("open for mtime");
     let time = UNIX_EPOCH + Duration::from_secs(unix_time as u64);

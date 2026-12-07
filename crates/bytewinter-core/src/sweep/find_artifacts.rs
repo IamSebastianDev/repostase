@@ -5,7 +5,7 @@ use anyhow::Result;
 use walkdir::{DirEntry, WalkDir};
 
 use super::ecosystem::Ecosystem;
-use crate::git::is_ignored;
+use crate::git::{LocalWork, is_ignored, local_only_work};
 use crate::size::measure_tree;
 
 /// A regenerable directory inside a repository.
@@ -19,27 +19,52 @@ pub struct Artifact {
     pub newest_mtime: Option<i64>,
 }
 
+/// A build output directory that stays because of a repository inside it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeptArtifact {
+    /// Relative to the repository root.
+    pub path: PathBuf,
+    pub bytes: u64,
+    /// The repository holding the work, relative to the repository root.
+    pub repository: PathBuf,
+    pub work: LocalWork,
+}
+
+/// The build output of a repository.
+#[derive(Default)]
+pub struct Findings {
+    pub removable: Vec<Artifact>,
+    pub kept: Vec<KeptArtifact>,
+}
+
+/// The verdict on one candidate.
+enum Finding {
+    Removable(Artifact),
+    Kept(KeptArtifact),
+}
+
 /// Finds the regenerable directories of a repository, sorted by path.
 pub fn find_artifacts(
     repo: &Path,
     tracked: &[PathBuf],
     nested: &[PathBuf],
     allowlist: &[Ecosystem],
-) -> Result<Vec<Artifact>> {
-    // This is the most safety-critical step: only what it returns can ever be
-    // deleted. A directory has to pass every check:
+) -> Result<Findings> {
+    // This is the most safety-critical step: only what it calls removable can
+    // ever be deleted. A directory has to pass every check:
     //
     // 1. It is on the allowlist and sits next to its marker file.
     // 2. It is a real directory, not a symlink, so nothing outside is reached.
     // 3. It holds no tracked file.
     // 4. Git ignores it.
+    // 5. No repository inside it holds work that exists only there.
     //
     // The cheap checks come first, so git is only asked about real candidates. We
     // walk the whole repository, because monorepos keep build output in many
     // subfolders.
     let walk = WalkDir::new(repo).into_iter().filter_entry(|entry| should_enter(entry, nested, allowlist));
 
-    let mut artifacts = Vec::new();
+    let mut findings = Findings::default();
     for entry in walk.filter_map(Result::ok) {
         // Depth 0 is the repository itself, which is never an artifact.
         if entry.depth() == 0 {
@@ -49,16 +74,17 @@ pub fn find_artifacts(
         let Some(ecosystem) = candidate(entry.path(), allowlist) else {
             continue;
         };
-        let Some(artifact) = confirm(repo, tracked, entry.path(), ecosystem)? else {
-            continue;
-        };
-
-        artifacts.push(artifact);
+        match confirm(repo, tracked, entry.path(), ecosystem)? {
+            Some(Finding::Removable(artifact)) => findings.removable.push(artifact),
+            Some(Finding::Kept(kept)) => findings.kept.push(kept),
+            None => {}
+        }
     }
 
     // Directory order differs between filesystems; reports must not.
-    artifacts.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(artifacts)
+    findings.removable.sort_by(|a, b| a.path.cmp(&b.path));
+    findings.kept.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(findings)
 }
 
 /// Decides whether the walk may visit an entry.
@@ -109,7 +135,7 @@ fn is_real_directory(path: &Path) -> bool {
 }
 
 /// Applies the git checks to a candidate and measures it if it passes.
-fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem) -> Result<Option<Artifact>> {
+fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem) -> Result<Option<Finding>> {
     // Someone may have committed a file into an ignored folder with `git add -f`.
     // `Ok(None)` means "not ours to delete", an error means we could not tell.
     let relative = path.strip_prefix(repo)?.to_path_buf();
@@ -120,10 +146,21 @@ fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem)
 
     // Only confirmed artifacts are measured, since that means walking all of them.
     let measure = measure_tree(path, &[]);
-    Ok(Some(Artifact {
-        path: relative,
-        ecosystem: ecosystem.name,
-        bytes: measure.bytes,
-        newest_mtime: measure.newest_mtime,
-    }))
+    let bytes = measure.bytes;
+
+    // A clone inside build output can be cloned again, unless someone worked in it:
+    // a dependency patched in `node_modules/`, an editable install in `.venv/`.
+    if let Some((repository, work)) = first_local_work(&measure.repositories) {
+        let repository = repository.strip_prefix(repo)?.to_path_buf();
+        return Ok(Some(Finding::Kept(KeptArtifact { path: relative, bytes, repository, work })));
+    }
+
+    let newest_mtime = measure.newest_mtime;
+    let artifact = Artifact { path: relative, ecosystem: ecosystem.name, bytes, newest_mtime };
+    Ok(Some(Finding::Removable(artifact)))
+}
+
+/// Returns the first repository with local-only work, and what it is.
+fn first_local_work(repositories: &[PathBuf]) -> Option<(&PathBuf, LocalWork)> {
+    repositories.iter().find_map(|repository| Some((repository, local_only_work(repository)?)))
 }

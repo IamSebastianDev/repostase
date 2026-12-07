@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use commands::PlanArgs;
 
 // clap builds the argument parser and the `--help` text from these two types. The
 // `///` comments on the variants and fields are what users read there.
@@ -31,19 +32,30 @@ enum Command {
         db: Option<PathBuf>,
     },
     /// Show what a sweep would remove. Nothing is deleted.
-    Plan {
-        #[arg(required = true)]
-        roots: Vec<PathBuf>,
-        /// A repository is stale after this many days without activity.
-        #[arg(long, default_value_t = 90)]
-        stale_days: i64,
+    Plan(PlanArgs),
+    /// Remove build output of stale repositories. A dry run unless --yes is given.
+    Sweep {
+        #[command(flatten)]
+        plan: PlanArgs,
+        /// Delete the listed folders, permanently.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Rebuild a swept repository.
+    Restore {
+        repo: PathBuf,
+        /// Database file; defaults to the app's Application Support folder.
+        #[arg(long)]
+        db: Option<PathBuf>,
     },
 }
 
 fn main() -> ExitCode {
     let outcome = match Cli::parse().command {
         Command::Scan { roots, db } => commands::scan(&roots, db),
-        Command::Plan { roots, stale_days } => commands::plan(&roots, stale_days),
+        Command::Plan(args) => commands::plan(args),
+        Command::Sweep { plan, yes } => commands::sweep(plan, yes),
+        Command::Restore { repo, db } => commands::restore(repo, db),
     };
 
     // Errors are handled in this one place, so commands can simply use `?`. The

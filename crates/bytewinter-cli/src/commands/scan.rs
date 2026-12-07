@@ -6,6 +6,7 @@ use bytewinter_core::scanner::{RepoStats, ScanReport, scan_roots};
 use bytewinter_core::store::{default_store_path, open_store, save_scan};
 
 use super::print_failures::print_failures;
+use super::resolve_paths::resolve_paths;
 use crate::format::{format_age, format_bytes};
 
 /// Scans the roots, stores the snapshot and prints a summary.
@@ -16,7 +17,7 @@ pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
 
     // We scan before opening the database: if a root is unavailable we stop here and
     // leave no trace.
-    let report = scan_roots(roots)?;
+    let report = scan_roots(&resolve_paths(roots)?)?;
     let mut store = open_store(&store_path)?;
     save_scan(&mut store, &report)?;
 

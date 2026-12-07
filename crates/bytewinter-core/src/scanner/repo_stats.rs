@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::code::LanguageStats;
 use crate::size::SizeBreakdown;
-use crate::sweep::Artifact;
+use crate::sweep::{Artifact, KeptArtifact};
 
 // This is the one shape the rest of the system works with: the store saves it, the
 // plan reads it and the UI will show it. A scan only gathers facts here. Whether a
@@ -22,6 +22,8 @@ pub struct RepoStats {
     pub files: u64,
     pub languages: Vec<LanguageStats>,
     pub artifacts: Vec<Artifact>,
+    /// Build output left alone, counted under `sizes.other`.
+    pub kept: Vec<KeptArtifact>,
 }
 
 impl RepoStats {

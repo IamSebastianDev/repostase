@@ -1,7 +1,7 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use super::find_artifacts::Artifact;
+use super::find_artifacts::{Artifact, KeptArtifact};
 use crate::scanner::RepoStats;
 
 const DAY: i64 = 24 * 60 * 60;
@@ -16,12 +16,15 @@ pub struct PlanConfig {
     pub quiet_window_secs: i64,
     /// Repositories that are never swept.
     pub pinned: HashSet<PathBuf>,
+    /// Unix time each repository was last restored.
+    pub restored_at: HashMap<PathBuf, i64>,
 }
 
 impl Default for PlanConfig {
     fn default() -> Self {
         // The defaults from the spec.
-        Self { stale_after_days: 90, quiet_window_secs: 10 * 60, pinned: HashSet::new() }
+        let (pinned, restored_at) = (HashSet::new(), HashMap::new());
+        Self { stale_after_days: 90, quiet_window_secs: 10 * 60, pinned, restored_at }
     }
 }
 
@@ -52,12 +55,19 @@ pub struct Skipped {
     pub bytes: u64,
 }
 
+/// Build output of a stale repository that stays.
+pub struct Kept {
+    pub repo: PathBuf,
+    pub artifact: KeptArtifact,
+}
+
 // The plan is data, separate from the deleting. That is what makes "review first"
 // possible: the user sees exactly the list that would be acted on.
 /// What a sweep would do right now.
 pub struct Plan {
     pub items: Vec<PlanItem>,
     pub skipped: Vec<Skipped>,
+    pub kept: Vec<Kept>,
 }
 
 impl Plan {
@@ -70,12 +80,25 @@ impl Plan {
 /// Splits the repositories with artifacts into those to clean and those to skip,
 /// largest first. Deletes nothing.
 pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
-    // A repository without artifacts has nothing to offer, so it appears in
-    // neither list.
     let mut items = Vec::new();
     let mut skipped = Vec::new();
-    for repo in repos.iter().filter(|repo| !repo.artifacts.is_empty()) {
-        match skip_reason(repo, config, now) {
+    let mut kept = Vec::new();
+    for repo in repos {
+        let reason = skip_reason(repo, config, now);
+
+        // Kept folders are only worth explaining where a sweep would otherwise have
+        // taken them.
+        if reason.is_none() {
+            kept.extend(to_kept(repo));
+        }
+
+        // A repository without artifacts has nothing to offer, so it appears in
+        // neither list.
+        if repo.artifacts.is_empty() {
+            continue;
+        }
+
+        match reason {
             Some(reason) => skipped.push(to_skipped(repo, reason)),
             None => items.push(to_item(repo)),
         }
@@ -85,7 +108,7 @@ pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
     items.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     skipped.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
 
-    Plan { items, skipped }
+    Plan { items, skipped, kept }
 }
 
 /// Returns the first reason to leave a repository alone, if there is one.
@@ -96,7 +119,7 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
         return Some(SkipReason::Pinned);
     }
 
-    if is_active(repo, now - config.stale_after_days * DAY) {
+    if is_active(repo, config, now - config.stale_after_days * DAY) {
         return Some(SkipReason::Active);
     }
 
@@ -107,11 +130,19 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
     None
 }
 
-/// Returns whether the repository was worked on since `stale_before`.
-fn is_active(repo: &RepoStats, stale_before: i64) -> bool {
-    // Unknown activity counts as active (`is_none_or`): a repository without a
-    // commit is new work, not an abandoned one. When in doubt, keep.
-    repo.last_activity.is_none_or(|activity| activity > stale_before)
+/// Returns whether the repository was worked on or restored since `stale_before`.
+fn is_active(repo: &RepoStats, config: &PlanConfig, stale_before: i64) -> bool {
+    // Unknown activity counts as active: a repository without a commit is new work,
+    // not an abandoned one. When in doubt, keep.
+    let Some(activity) = repo.last_activity else {
+        return true;
+    };
+
+    // Rebuilding changes no tracked file. Without counting the restore as activity,
+    // the next scheduled sweep would delete what the user just asked to have back.
+    let restored = config.restored_at.get(&repo.path).copied().unwrap_or(0);
+
+    activity.max(restored) > stale_before
 }
 
 /// Returns whether any artifact was written to since `quiet_since`.
@@ -137,4 +168,9 @@ fn to_item(repo: &RepoStats) -> PlanItem {
 /// Builds the plan entry of a repository to skip.
 fn to_skipped(repo: &RepoStats, reason: SkipReason) -> Skipped {
     Skipped { path: repo.path.clone(), reason, bytes: repo.sizes.regenerable }
+}
+
+/// Builds the plan entries of the folders a repository keeps.
+fn to_kept(repo: &RepoStats) -> impl Iterator<Item = Kept> {
+    repo.kept.iter().map(|artifact| Kept { repo: repo.path.clone(), artifact: artifact.clone() })
 }

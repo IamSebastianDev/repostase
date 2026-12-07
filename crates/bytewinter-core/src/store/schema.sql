@@ -46,3 +46,29 @@ CREATE TABLE IF NOT EXISTS repo_artifacts (
     bytes      INTEGER NOT NULL,
     PRIMARY KEY (scan_id, repo_id, path)
 );
+
+-- The sweep log: what was removed, from where, how much and when.
+CREATE TABLE IF NOT EXISTS sweeps (
+    id       INTEGER PRIMARY KEY,
+    swept_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sweep_items (
+    id         INTEGER PRIMARY KEY,
+    sweep_id   INTEGER NOT NULL REFERENCES sweeps(id),
+    repo_path  TEXT    NOT NULL,
+    path       TEXT    NOT NULL,
+    bytes      INTEGER NOT NULL,
+    removed_at INTEGER NOT NULL
+);
+
+-- What a repository looked like before it was swept, and how to rebuild it.
+-- Artifacts and steps are JSON, so the shape can grow (tier 2) without new tables.
+CREATE TABLE IF NOT EXISTS manifests (
+    id          INTEGER PRIMARY KEY,
+    sweep_id    INTEGER NOT NULL REFERENCES sweeps(id),
+    repo_path   TEXT    NOT NULL,
+    artifacts   TEXT    NOT NULL,
+    steps       TEXT    NOT NULL,
+    restored_at INTEGER
+);

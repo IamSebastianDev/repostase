@@ -1,11 +1,13 @@
 mod fixtures;
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use bytewinter_core::git::LocalWork;
 use bytewinter_core::scanner::{RepoStats, scan_repo};
 use bytewinter_core::sweep::{PlanConfig, SkipReason, plan_sweep};
-use fixtures::{DAY, age_files, commit_all, git, git_repo, rust_project, set_mtime, symlink_dir, write_file};
+use fixtures::{DAY, age_files, commit_all, git, git_repo, pushed_clone, rust_project, set_mtime, stash};
+use fixtures::{symlink_dir, write_file};
 use tempfile::tempdir;
 
 // A fixed "now". Ages are written relative to it, so the results do not depend on
@@ -202,4 +204,90 @@ fn a_repository_without_any_commit_is_never_swept() {
     assert!(plan.items.is_empty());
     let reasons: Vec<_> = plan.skipped.iter().map(|skipped| skipped.reason).collect();
     assert_eq!(reasons, [SkipReason::Active]);
+}
+
+/// A stale project with a pushed clone inside its build output.
+fn project_with_clone(root: &Path) -> (PathBuf, PathBuf) {
+    let repo = rust_project(&root.join("app"), NOW - 200 * DAY);
+    let clone = pushed_clone(root, &repo.join("target/dependency"));
+
+    (repo, clone)
+}
+
+#[test]
+fn removes_build_output_whose_repositories_can_be_cloned_again() {
+    let root = tempdir().expect("tempdir");
+    let (repo, clone) = project_with_clone(root.path());
+
+    // On a branch, and detached the way package managers leave a dependency.
+    let on_branch = scan_repo(&repo).expect("scan");
+    git(&clone, &["checkout", "--quiet", "--detach"]);
+    let detached = scan_repo(&repo).expect("scan");
+
+    assert_eq!(artifact_paths(&on_branch), [PathBuf::from("target")]);
+    assert_eq!(artifact_paths(&detached), [PathBuf::from("target")]);
+}
+
+#[test]
+fn keeps_build_output_with_work_that_exists_only_there() {
+    let uncommitted: fn(&Path) = |clone| write_file(&clone.join("patch.txt"), "local fix\n");
+    let stashed: fn(&Path) = |clone| {
+        write_file(&clone.join("lib.txt"), "local fix\n");
+        stash(clone);
+    };
+    let unpushed: fn(&Path) = |clone| {
+        write_file(&clone.join("lib.txt"), "local fix\n");
+        commit_all(clone, NOW - 200 * DAY);
+    };
+    let detached: fn(&Path) = |clone| {
+        git(clone, &["checkout", "--quiet", "--detach"]);
+        write_file(&clone.join("lib.txt"), "local fix\n");
+        commit_all(clone, NOW - 200 * DAY);
+    };
+    let broken: fn(&Path) = |clone| std::fs::remove_file(clone.join(".git/HEAD")).expect("break the clone");
+
+    let cases = [
+        (uncommitted, LocalWork::Uncommitted),
+        (stashed, LocalWork::Stash),
+        (unpushed, LocalWork::Unpushed),
+        (detached, LocalWork::Unpushed),
+        (broken, LocalWork::Unreadable),
+    ];
+    for (leave_work, expected) in cases {
+        let root = tempdir().expect("tempdir");
+        let (repo, clone) = project_with_clone(root.path());
+        leave_work(&clone);
+
+        let stats = scan_repo(&repo).expect("scan");
+
+        assert!(stats.artifacts.is_empty(), "{expected:?} must keep target/");
+        assert_eq!(stats.kept[0].repository, PathBuf::from("target/dependency"));
+        assert_eq!(stats.kept[0].work, expected);
+    }
+}
+
+#[test]
+fn the_plan_names_the_build_output_it_keeps() {
+    let root = tempdir().expect("tempdir");
+    let (repo, clone) = project_with_clone(root.path());
+    write_file(&clone.join("patch.txt"), "local fix\n");
+
+    // The clone's own files carry the real time, so "now" lies far beyond it.
+    let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &PlanConfig::default(), 3_000_000_000);
+
+    assert!(plan.items.is_empty());
+    let [kept] = plan.kept.as_slice() else { panic!("one folder is kept") };
+    assert_eq!((&kept.repo, &kept.artifact.path), (&repo, &PathBuf::from("target")));
+}
+
+#[test]
+fn a_leftover_git_folder_is_not_answered_for_by_the_parent_repository() {
+    let root = tempdir().expect("tempdir");
+    let parent = git_repo(&root.path().join("workspace"));
+    write_file(&parent.join("README.md"), "# workspace\n");
+    commit_all(&parent, NOW - 300 * DAY);
+    let leftover = parent.join("old-project");
+    std::fs::create_dir_all(leftover.join(".git")).expect("leftover .git folder");
+
+    assert!(scan_repo(&leftover).is_err());
 }

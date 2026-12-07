@@ -28,7 +28,10 @@ Requires Rust (stable), Node.js and git.
 ```sh
 npm install                       # installs tooling and the git hooks
 cargo test                        # integration tests
-cargo run -p bytewinter-cli -- scan <root>
+cargo run -p bytewinter-cli -- scan <root>      # statistics, saved as a snapshot
+cargo run -p bytewinter-cli -- plan <root>      # dry run: what a sweep would remove
+cargo run -p bytewinter-cli -- sweep <root>     # dry run too; add --yes to delete, permanently
+cargo run -p bytewinter-cli -- restore <repo>   # rebuild a swept repository
 ```
 
 Commits are formatted by the git hooks (rustfmt and Oxc), so there is no formatting step to run by hand.

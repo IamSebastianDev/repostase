@@ -1,9 +1,12 @@
 //! What can be swept, and what a sweep would do.
 
 mod ecosystem;
+mod execute_sweep;
 mod find_artifacts;
+mod is_safe_to_delete;
 mod plan_sweep;
 
 pub use ecosystem::{ALLOWLIST, Ecosystem};
-pub use find_artifacts::{Artifact, find_artifacts};
-pub use plan_sweep::{Plan, PlanConfig, PlanItem, SkipReason, Skipped, plan_sweep};
+pub use execute_sweep::{Refusal, SweepOutcome, SweepRequest, execute_sweep};
+pub use find_artifacts::{Artifact, Findings, KeptArtifact, find_artifacts};
+pub use plan_sweep::{Kept, Plan, PlanConfig, PlanItem, SkipReason, Skipped, plan_sweep};

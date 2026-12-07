@@ -1,11 +1,15 @@
 //! Persistence in SQLite.
 
 mod default_store_path;
+mod manifests;
 mod open_store;
 mod save_scan;
 mod scan_history;
+mod sweep_log;
 
 pub use default_store_path::default_store_path;
+pub use manifests::{Manifest, ManifestArtifact, mark_restored, pending_manifest, restore_times, save_manifest};
 pub use open_store::{Store, open_store};
 pub use save_scan::save_scan;
 pub use scan_history::{ScanSummary, scan_history};
+pub use sweep_log::{LogEntry, begin_sweep, log_removal, sweep_log};
