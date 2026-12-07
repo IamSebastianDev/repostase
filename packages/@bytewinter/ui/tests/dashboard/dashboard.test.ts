@@ -4,6 +4,7 @@ import { Dashboard } from '../../src/dashboard/dashboard.component.js';
 import { query } from '../../src/rail/query.js';
 import { railOpen } from '../../src/rail/rail-open.js';
 import { section } from '../../src/rail/section.js';
+import { tableSort } from '../../src/dashboard/table-sort.js';
 import { overview } from '../fixtures/overview.js';
 
 // The navigation remembers what was picked, so each test starts it over.
@@ -12,6 +13,7 @@ afterEach(() => {
   section.set('overview');
   query.set('');
   railOpen.set(true);
+  tableSort.set({ column: 5, descending: true });
 });
 
 const nothing = () => {};
@@ -131,4 +133,18 @@ test('folders the scan could not read are named', () => {
 
   expect(text('[data-part="access"]')).toContain('1 folder could not be read');
   expect(text('[data-part="access"]')).toContain('/code/private');
+});
+
+test('a column header orders the repositories, and again the other way round', async () => {
+  show();
+  const names = () =>
+    [...document.querySelectorAll<HTMLElement>('.repo-table tbody .name')].map((cell) => cell.dataset['value']!);
+  const header = () => document.querySelector<HTMLButtonElement>('.repo-table th button')!;
+  const ascending = names().toSorted((a, b) => a.localeCompare(b));
+
+  header().click();
+  await expect.poll(names).toEqual(ascending);
+
+  header().click();
+  await expect.poll(names).toEqual(ascending.toReversed());
 });

@@ -8,6 +8,7 @@ import type { OverviewRepo } from './overview.js';
 import { RowAction } from './row-action.component.js';
 import type { RowActions } from './row-actions.js';
 import { stateNames } from './state-names.js';
+import { sortable } from './sortable.directive.js';
 import { totalOf } from './summarize.js';
 import './repo-table.component.css';
 
@@ -27,17 +28,19 @@ const Row = ({ repo, roots, now, actions, query }: RowProps) => {
 
   return html`
     <tr data-repo="${repo.path}" data-state="${repo.state}" data-hidden="${missing}">
-      <td class="name">
+      <td class="name" data-value="${name}">
         <button type="button" data-part="open" ${on('click', () => actions.onOpen(repo.path))}>
           ${name} <span class="text-muted text-xs">${folder}</span>
         </button>
       </td>
-      <td class="state">${stateNames[repo.state]}</td>
-      <td class="text-muted">${repo.ecosystems.join(', ')}</td>
-      <td class="number text-muted">${formatCount(repo.lines)}</td>
-      <td class="text-muted">${formatAge(repo.lastActivity, now)}</td>
-      <td class="number output" data-empty="${regenerable === 0 || null}">${formatBytes(regenerable)}</td>
-      <td class="number text-muted">${formatBytes(totalOf(repo.sizes))}</td>
+      <td class="state" data-value="${stateNames[repo.state]}">${stateNames[repo.state]}</td>
+      <td class="text-muted" data-value="${repo.ecosystems.join(', ')}">${repo.ecosystems.join(', ')}</td>
+      <td class="number text-muted" data-value="${repo.lines}">${formatCount(repo.lines)}</td>
+      <td class="text-muted" data-value="${repo.lastActivity ?? 0}">${formatAge(repo.lastActivity, now)}</td>
+      <td class="number output" data-value="${regenerable}" data-empty="${regenerable === 0 || null}">
+        ${formatBytes(regenerable)}
+      </td>
+      <td class="number text-muted" data-value="${totalOf(repo.sizes)}">${formatBytes(totalOf(repo.sizes))}</td>
       <td>${RowAction({ repo, actions })}</td>
     </tr>
   `;
@@ -45,18 +48,28 @@ const Row = ({ repo, roots, now, actions, query }: RowProps) => {
 
 type RepoTableProps = Omit<RowProps, 'repo'> & { readonly repos: readonly OverviewRepo[] };
 
-/** Every repository with its figures, largest build output first. */
+// Last activity sorts like a number: it is a point in time.
+const columns = [
+  { label: 'Name', order: 'text' },
+  { label: 'State', order: 'text' },
+  { label: 'Type', order: 'text' },
+  { label: 'Lines', order: 'number', align: 'number' },
+  { label: 'Last activity', order: 'number' },
+  { label: 'Build output', order: 'number', align: 'number' },
+  { label: 'Size', order: 'number', align: 'number' },
+];
+
+/** Every repository with its figures, sortable by each of them. */
 export const RepoTable = ({ repos, ...row }: RepoTableProps) => html`
-  <table class="repo-table">
+  <table class="repo-table" ${sortable}>
     <thead>
       <tr>
-        <th>Name</th>
-        <th>State</th>
-        <th>Type</th>
-        <th class="number">Lines</th>
-        <th>Last activity</th>
-        <th class="number">Build output</th>
-        <th class="number">Size</th>
+        ${columns.map(
+          ({ label, order, align }) =>
+            html`<th class="${align ?? ''}">
+              <button type="button" data-order="${order}">${label}</button>
+            </th>`,
+        )}
         <th></th>
       </tr>
     </thead>

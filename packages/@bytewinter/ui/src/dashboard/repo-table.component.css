@@ -7,6 +7,25 @@
     @apply border-line bg-canvas text-muted sticky top-0 z-10 border-b px-2 py-1.5 text-left text-xs font-medium;
   }
 
+  /* The header is the button, with an arrow on the column in charge. */
+  & th button {
+    @apply hover:text-ink border-0 bg-transparent p-0 font-medium;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  & th[data-sorted] {
+    @apply text-ink;
+
+    & button::after {
+      content: ' ↓';
+    }
+  }
+
+  & th[data-sorted='up'] button::after {
+    content: ' ↑';
+  }
+
   & td {
     @apply h-9 px-2;
   }
