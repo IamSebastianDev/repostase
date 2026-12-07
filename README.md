@@ -34,4 +34,13 @@ cargo run -p bytewinter-cli -- sweep <root>     # dry run too; add --yes to dele
 cargo run -p bytewinter-cli -- restore <repo>   # rebuild a swept repository
 ```
 
+The desktop app lives in `apps/desktop`, with its shared UI in `packages/@bytewinter/ui`:
+
+```sh
+npm run tauri dev -w @bytewinter/desktop     # run the app with live reload
+npx playwright install webkit               # once, for the browser tests
+npm test                                    # browser tests in WebKit
+npm run build                               # build the UI, needed before compiling the shell
+```
+
 Commits are formatted by the git hooks (rustfmt and Oxc), so there is no formatting step to run by hand.

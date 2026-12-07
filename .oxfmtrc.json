@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
-  "ignorePatterns": ["package-lock.json", "target", "node_modules"]
+  "singleQuote": true,
+  "ignorePatterns": ["package-lock.json", "target", "node_modules", "**/dist/**", "**/src-tauri/gen/**"]
 }

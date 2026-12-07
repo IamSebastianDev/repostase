@@ -6,13 +6,13 @@
 pre-commit:
   jobs:
     - name: rustfmt
-      glob: "*.rs"
+      glob: '*.rs'
       run: rustfmt {staged_files}
       stage_fixed: true
     - name: oxfmt
-      glob: "*.{ts,tsx,js,json,css,md,yml}"
+      glob: '*.{ts,tsx,js,json,css,md,yml}'
       run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: oxlint
-      glob: "*.{ts,tsx,js}"
+      glob: '*.{ts,tsx,js}'
       run: npx oxlint --no-error-on-unmatched-pattern {staged_files}

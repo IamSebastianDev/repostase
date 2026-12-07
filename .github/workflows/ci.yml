@@ -16,9 +16,13 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - run: npx playwright install webkit
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm test
+      # The desktop shell embeds the built UI, so the UI is built before any Rust.
+      - run: npm run build
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace

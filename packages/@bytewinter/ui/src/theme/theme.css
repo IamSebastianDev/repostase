@@ -1,0 +1,47 @@
+/*
+ * The look of Bytewinter. Import this once in an app.
+ *
+ * Colours and fonts are semantic tokens. Utilities such as `bg-canvas` read them
+ * as CSS variables, so a theme is just those variables set again.
+ */
+@import 'tailwindcss';
+/* Bundled, so the app looks the same offline and never asks a font server. */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+
+/* Look for class names in the components next to this folder. */
+@source '..';
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Surfaces, from the window itself to what sits in and on it. */
+  --color-canvas: #171c22;
+  --color-sunken: #0f1317;
+  --color-raised: #1e252c;
+  --color-line: #262d35;
+  --color-line-strong: #2e3741;
+
+  --color-ink: #e6eaee;
+  --color-ink-soft: #c5cdd5;
+  --color-muted: #98a2ad;
+
+  /* The accent marks what can be reclaimed. */
+  --color-accent: #5eeab4;
+  --color-accent-ink: #0b1a14;
+  --color-warning: #f2b84b;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-ink m-0 font-sans;
+  }
+}

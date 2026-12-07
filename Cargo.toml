@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "apps/desktop/src-tauri"]
+# The desktop shell embeds the built UI, so it only compiles after `npm run build`.
+# Leaving it out here keeps plain `cargo test` working on a fresh clone.
+default-members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
