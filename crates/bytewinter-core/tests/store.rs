@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::scanner::scan_roots;
-use bytewinter_core::store::{load_roots, open_store, save_roots, save_scan, scan_history};
-use fixtures::{DAY, git_repo, rust_project};
+use bytewinter_core::store::{load_roots, open_store, repo_detail, save_roots, save_scan, scan_history};
+use fixtures::{DAY, git_repo, rust_project, write_file};
 use tempfile::tempdir;
 
 #[test]
@@ -84,4 +84,41 @@ fn the_chosen_folders_are_remembered_until_others_are_chosen() {
 
     let reopened = open_store(&path).expect("open store");
     assert_eq!(load_roots(&reopened).expect("load"), new);
+}
+
+#[test]
+fn the_details_of_a_repository_split_its_lines_by_kind() {
+    let root = tempdir().expect("tempdir");
+    let repo = rust_project(&root.path().join("app"), 1_600_000_000);
+    write_file(&repo.join("src/lib.rs"), "// A comment.\n\npub fn one() {}\n");
+    let roots = [root.path().to_path_buf()];
+    let mut store = open_store(&root.path().join("data/bytewinter.db")).expect("open store");
+    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+    save_scan(&mut store, &report).expect("save");
+
+    let detail = repo_detail(&store, &report.roots, &report.repos[0].path).expect("read").expect("detail");
+
+    let rust = detail.languages.iter().find(|language| language.name == "Rust").expect("Rust");
+    assert_eq!((rust.files, rust.comments, rust.blanks), (2, Some(1), Some(1)));
+    assert_eq!((detail.commits, detail.uncommitted_files), (1, 1));
+    assert_eq!(detail.artifacts[0].path, "target");
+}
+
+#[test]
+fn a_database_from_before_comments_were_counted_still_takes_scans() {
+    let root = tempdir().expect("tempdir");
+    rust_project(&root.path().join("app"), 1_600_000_000);
+    let roots = [root.path().to_path_buf()];
+    let database = root.path().join("bytewinter.db");
+    // The table as the first release created it.
+    let old = "CREATE TABLE repo_languages (scan_id INTEGER NOT NULL, repo_id INTEGER NOT NULL,
+        language TEXT NOT NULL, files INTEGER NOT NULL, lines INTEGER NOT NULL,
+        PRIMARY KEY (scan_id, repo_id, language))";
+    let status = std::process::Command::new("sqlite3").arg(&database).arg(old).status().expect("run sqlite3");
+    assert!(status.success());
+
+    let mut store = open_store(&database).expect("open store");
+    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+
+    save_scan(&mut store, &report).expect("save");
 }

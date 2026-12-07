@@ -18,6 +18,15 @@
   /* The name takes what the other columns leave, and truncates within it. */
   & .name {
     @apply w-full max-w-0;
+
+    /* The whole cell opens the repository. */
+    & button {
+      @apply text-ink h-full w-full truncate border-0 bg-transparent p-0 text-left text-sm;
+
+      &:hover {
+        @apply underline;
+      }
+    }
   }
 
   /* Striped rows, as tables on the desktop have them. */

@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS repo_languages (
     language TEXT    NOT NULL,
     files    INTEGER NOT NULL,
     lines    INTEGER NOT NULL,
+    -- NULL in snapshots from before they were counted.
+    comments INTEGER,
+    blanks   INTEGER,
     PRIMARY KEY (scan_id, repo_id, language)
 );
 

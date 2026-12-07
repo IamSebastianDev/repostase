@@ -26,33 +26,32 @@
   --radius-lg: 7px;
   --radius-xl: 10px;
 
-  /* Neutral greys: the window, wells within it, its chrome, and what lies on it. */
-  --color-canvas: #1e1e1e;
-  --color-sunken: #181818;
-  --color-chrome: #282828;
-  --color-raised: #262626;
-  --color-selection: #3d3d3d;
-  --color-line: #343434;
-  --color-line-strong: #4a4a4a;
+  /* A cool slate, after the "polar" theme of duxc: wells within the window, the
+     window, its chrome, and what is picked on it. */
+  --color-sunken: oklch(23.5% 0.012 256);
+  --color-canvas: oklch(26.7% 0.013 256);
+  --color-raised: oklch(28.2% 0.014 256);
+  --color-chrome: oklch(29.6% 0.016 256);
+  --color-selection: oklch(35.5% 0.022 256);
+  --color-line: oklch(34.6% 0.018 256);
+  --color-line-strong: oklch(41% 0.022 256);
 
-  --color-ink: #e0e0e0;
-  --color-ink-soft: #c2c2c2;
-  --color-muted: #8f8f8f;
+  --color-ink: oklch(92.1% 0.007 256);
+  --color-ink-soft: oklch(81% 0.012 256);
+  --color-muted: oklch(68% 0.02 256);
 
-  /* The default button is light rather than coloured, which keeps colour free to
-     carry meaning. */
-  --color-primary: #dcdcdc;
-  --color-primary-ink: #161616;
+  /* One muted steel blue, for the default button and for what can be reclaimed,
+     dimmed while that is in use. */
+  --color-primary: oklch(73% 0.058 236);
+  --color-primary-ink: oklch(23.5% 0.02 256);
+  --color-accent: oklch(76% 0.07 236);
+  --color-accent-dim: oklch(52% 0.05 236);
+  --color-warning: oklch(74.8% 0.085 26.7);
 
-  /* The one hue marks build output that can be reclaimed, dimmed while in use. */
-  --color-accent: #d6a04a;
-  --color-accent-dim: #75592e;
-  --color-warning: #e0795f;
-
-  /* The rest of the storage bar stays out of the way, in greys. */
-  --color-source: #b0b0b0;
-  --color-history: #7c7c7c;
-  --color-kept: #555555;
+  /* The rest of the storage bar stays out of the way. */
+  --color-source: oklch(84% 0.012 256);
+  --color-history: oklch(62% 0.022 256);
+  --color-kept: oklch(45% 0.022 256);
 
   /* The window buttons keep the colours people know from macOS. */
   --color-close: oklch(68% 0.163 27.5);

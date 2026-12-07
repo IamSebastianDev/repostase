@@ -40,13 +40,7 @@ pub struct StoredScan {
 
 /// Returns the newest snapshot of exactly these roots.
 pub fn latest_scan(store: &Store, roots: &[PathBuf]) -> Result<Option<StoredScan>> {
-    // The CLI shares the database and may have scanned other folders in between,
-    // so the newest scan overall is not necessarily one of ours.
-    let sql = "SELECT id, scanned_at FROM scans WHERE roots = ?1 ORDER BY id DESC LIMIT 1";
-    let read = |row: &Row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?));
-    let found = store.connection.query_row(sql, params![join_roots(roots)], read).optional()?;
-
-    let Some((scan_id, scanned_at)) = found else {
+    let Some((scan_id, scanned_at)) = latest_scan_id(store, roots)? else {
         return Ok(None);
     };
 
@@ -54,6 +48,17 @@ pub fn latest_scan(store: &Store, roots: &[PathBuf]) -> Result<Option<StoredScan
     let languages = stored_languages(store, scan_id)?;
 
     Ok(Some(StoredScan { scanned_at, repos, languages }))
+}
+
+/// Returns the id and time of the newest snapshot of exactly these roots.
+pub(super) fn latest_scan_id(store: &Store, roots: &[PathBuf]) -> Result<Option<(i64, i64)>> {
+    // The CLI shares the database and may have scanned other folders in between,
+    // so the newest scan overall is not necessarily one of ours.
+    let sql = "SELECT id, scanned_at FROM scans WHERE roots = ?1 ORDER BY id DESC LIMIT 1";
+    let read = |row: &Row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?));
+    let found = store.connection.query_row(sql, params![join_roots(roots)], read).optional()?;
+
+    Ok(found)
 }
 
 /// Reads the repositories of one scan.

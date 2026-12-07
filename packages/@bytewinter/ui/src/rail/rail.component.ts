@@ -10,8 +10,8 @@ import './rail.component.css';
 
 export type RailProps = {
   readonly repos: readonly OverviewRepo[];
-  /** Whether the settings are what is on screen. */
-  readonly inSettings?: boolean;
+  /** What is on screen when it is not one of the entries. */
+  readonly away?: 'settings' | 'repository';
   readonly onSettings: () => void;
   /** Told when an entry is picked, so that another screen can make way. */
   readonly onBrowse?: () => void;
@@ -35,7 +35,7 @@ const entriesOf = (repos: readonly OverviewRepo[]): readonly Entry[] => {
 };
 
 /** The icon rail on the left, which opens to show what its entries are called. */
-export const Rail = ({ repos, inSettings = false, onSettings, onBrowse }: RailProps) => {
+export const Rail = ({ repos, away, onSettings, onBrowse }: RailProps) => {
   const entries = entriesOf(repos);
   // The picked state may be gone, such as after unpinning the last repository.
   if (!entries.some(({ value }) => value === section())) section.set('all');
@@ -60,7 +60,7 @@ export const Rail = ({ repos, inSettings = false, onSettings, onBrowse }: RailPr
               type="radio"
               name="repo-filter"
               value="${value}"
-              ${checkedWhen(!inSettings && value === section())}
+              ${checkedWhen(!away && value === section())}
               ${pick(value)}
             />
             ${Icon(value)}<span class="label">${label}</span>
@@ -71,7 +71,7 @@ export const Rail = ({ repos, inSettings = false, onSettings, onBrowse }: RailPr
         type="button"
         class="mt-auto"
         data-part="settings"
-        data-current="${inSettings || null}"
+        data-current="${away === 'settings' || null}"
         title="Settings"
         ${on('click', onSettings)}
       >

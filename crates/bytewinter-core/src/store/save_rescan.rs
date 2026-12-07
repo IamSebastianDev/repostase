@@ -10,7 +10,8 @@ use crate::scanner::RepoStats;
 // The new repositories are written first, so "not already in the new scan" picks
 // exactly the others. `repo_stats` is copied last, as the other copies ask it.
 const CARRY_OVER: [&str; 3] = [
-    "INSERT INTO repo_languages SELECT ?2, repo_id, language, files, lines FROM repo_languages
+    "INSERT INTO repo_languages (scan_id, repo_id, language, files, lines, comments, blanks)
+        SELECT ?2, repo_id, language, files, lines, comments, blanks FROM repo_languages
         WHERE scan_id = ?1 AND repo_id NOT IN (SELECT repo_id FROM repo_stats WHERE scan_id = ?2)",
     "INSERT INTO repo_artifacts SELECT ?2, repo_id, path, ecosystem, bytes FROM repo_artifacts
         WHERE scan_id = ?1 AND repo_id NOT IN (SELECT repo_id FROM repo_stats WHERE scan_id = ?2)",

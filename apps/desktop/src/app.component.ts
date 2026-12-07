@@ -1,4 +1,4 @@
-import { Dashboard, JobStatus, RestoreLog, SettingsForm, SweepReview } from '@bytewinter/ui';
+import { Dashboard, JobStatus, RepoDetailView, RestoreLog, SettingsForm, SweepReview } from '@bytewinter/ui';
 import { SweepSummary, WindowFrame, Workspace } from '@bytewinter/ui';
 import { derived } from '@grainular/grains';
 import { $render, html, type ComponentFragment } from '@grainular/nord';
@@ -8,8 +8,8 @@ import { windowControls } from './state/window.js';
 import { Start } from './views/start.component.js';
 
 const { progress, chooseFolder, review, rescan, sweep, sweepRepo, restore, stop, back } = sweepFlow;
-const { openSettings, saveSettings, chooseFolderInSettings, pin, unpin } = sweepFlow;
-const actions = { onSweep: sweepRepo, onRestore: restore, onPin: pin };
+const { openRepo, openSettings, saveSettings, chooseFolderInSettings, pin, unpin } = sweepFlow;
+const actions = { onOpen: openRepo, onSweep: sweepRepo, onRestore: restore, onPin: pin };
 const settingsActions = { onSave: saveSettings, onChoose: chooseFolderInSettings, onUnpin: unpin, onBack: back };
 
 type Views = { [Name in View['name']]: (view: Extract<View, { name: Name }>) => ComponentFragment };
@@ -22,8 +22,17 @@ const views: Views = {
     const form = SettingsForm({ ...page, error, ...settingsActions });
     if (!overview) return form;
 
-    const rail = { repos: overview.repos, inSettings: true, onSettings: openSettings, onBrowse: back };
+    const rail = { repos: overview.repos, away: 'settings' as const, onSettings: openSettings, onBrowse: back };
     return Workspace({ ...rail, children: form });
+  },
+  detail: ({ overview, repo: path, detail, now }) => {
+    // The detail was read from the same scan, so the repository is in its list.
+    const repo = overview.repos.find((candidate) => candidate.path === path)!;
+    const { roots, scannedAt } = overview;
+    const page = RepoDetailView({ repo, detail, roots, scannedAt, now, actions, onBack: back });
+    const rail = { repos: overview.repos, away: 'repository' as const, onSettings: openSettings, onBrowse: back };
+
+    return Workspace({ ...rail, children: page });
   },
   scanning: () => JobStatus({ title: 'Scanning', progress, stopLabel: 'Cancel', onStop: stop }),
   review: ({ review: dryRun, checkActive }) =>

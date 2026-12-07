@@ -11,7 +11,7 @@
     @apply bg-primary text-primary-ink border-transparent font-medium;
 
     &:hover:not(:disabled) {
-      @apply bg-white;
+      @apply brightness-110;
     }
   }
 

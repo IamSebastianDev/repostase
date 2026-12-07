@@ -87,14 +87,15 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 ## 8. UI (see mockups)
 
 1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
-2. **Dashboard:** laid out as a desktop tool, in neutral greys with one hue for what can be reclaimed.
+2. **Dashboard:** laid out as a desktop tool, in a cool slate with one muted accent.
    - Icon rail on the left, expandable to labelled entries: all repositories, one per state, Insights, Settings.
    - Toolbar: search, scan folder and time, Rescan, and the sweep button with what is ready.
    - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin.
    - Status bar: one bar of all disk space (stale build output, active build output, other ignored, `.git`, source).
    - Insights: repository, file, line and language totals, disk usage over time (sweeps annotated), language breakdown by LOC.
+   - Repository details, opened from its name: code, comment and blank lines, files, commits, branches, uncommitted and unpushed work, languages, disk usage and every build output folder.
 3. **Sweep review (dry run):** stale repos (checked) and active repos (unchecked) in two tabs, with exactly which folders go and how large they are; uncommitted files marked as kept; pinned and building repos listed as skipped; confirm button shows the total.
-4. **Not yet designed:** settings (scan roots, threshold, schedule, allowlist, pins) and a per-repo detail view.
+4. **Not yet designed:** editing the allowlist in settings.
 
 ## 9. Architecture
 

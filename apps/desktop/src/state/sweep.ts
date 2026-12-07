@@ -1,4 +1,4 @@
-import type { JobProgress, Overview, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, RepoDetail, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -30,6 +30,13 @@ export type View =
       /** For the rail beside the settings; `null` before the first scan. */
       readonly overview: Overview | null;
       readonly error: string | null;
+    }
+  | {
+      readonly name: 'detail';
+      readonly overview: Overview;
+      readonly repo: string;
+      readonly detail: RepoDetail;
+      readonly now: number;
     }
   | { readonly name: 'scanning' }
   | { readonly name: 'review'; readonly review: Review; readonly checkActive: boolean }
@@ -98,6 +105,17 @@ const showSettings = async (error: string | null = null) => {
 
 const openSettings = orHome(showSettings);
 
+// A repository the latest scan does not know any more leads home instead.
+const showDetail = async (repo: string) => {
+  const overview = await invoke<Overview | null>('overview');
+  const detail = await invoke<RepoDetail | null>('repo_detail', { repo });
+  if (!overview || !detail) return showHome();
+
+  view.set({ name: 'detail', overview, repo, detail, now: Math.floor(Date.now() / 1000) });
+};
+
+const openRepo = (repo: string) => orHome(() => showDetail(repo))();
+
 // A refused value keeps the user on the settings, next to the reason.
 const saveSettings = (settings: Settings, autostart: boolean) =>
   void invoke('update_settings', { settings, autostart }).then(
@@ -110,6 +128,13 @@ const pin = (repo: string, pinned: boolean, then: () => Promise<unknown>) =>
     await invoke('pin_repo', { repo, pinned });
     await then();
   })();
+
+// Pinning stays on the screen it was done from.
+const pinFromHere = (repo: string, pinned: boolean) => {
+  const current = view();
+
+  return pin(repo, pinned, current.name === 'detail' ? () => showDetail(repo) : () => showHome());
+};
 
 const chooseFolderInSettings = orHome(async () => {
   await invoke('choose_root');
@@ -127,7 +152,7 @@ void back();
 
 // The menu bar popover can ask for a view, and background runs change the
 // numbers. Neither may pull the window away from a job that is running in it.
-const idle: readonly View['name'][] = ['start', 'dashboard', 'settings', 'done'];
+const idle: readonly View['name'][] = ['start', 'dashboard', 'detail', 'settings', 'done'];
 const whenOn = (names: readonly View['name'][], act: () => void) => () => void (names.includes(view().name) && act());
 const whenIdle = (act: () => void) => whenOn(idle, act);
 
@@ -156,7 +181,8 @@ export const sweepFlow = {
   openSettings: () => void openSettings(),
   saveSettings,
   chooseFolderInSettings: () => void chooseFolderInSettings(),
-  pin: (repo: string, pinned: boolean) => void pin(repo, pinned, back),
+  openRepo: (repo: string) => void openRepo(repo),
+  pin: (repo: string, pinned: boolean) => void pinFromHere(repo, pinned),
   unpin: (repo: string) => void pin(repo, false, showSettings),
   rescan: () => void rescan(),
   sweep: (selected: string[]) => void sweep(selected),

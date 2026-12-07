@@ -88,11 +88,13 @@ pub(super) fn insert_stats(transaction: &Transaction, scan_id: i64, repo_id: i64
 
 /// Inserts the per-language counts of one repository.
 pub(super) fn insert_languages(transaction: &Transaction, scan_id: i64, repo_id: i64, repo: &RepoStats) -> Result<()> {
-    let sql = "INSERT INTO repo_languages (scan_id, repo_id, language, files, lines) VALUES (?1, ?2, ?3, ?4, ?5)";
+    let sql = "INSERT INTO repo_languages (scan_id, repo_id, language, files, lines, comments, blanks)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 
     for language in &repo.languages {
         let (files, lines) = (language.files as i64, language.lines as i64);
-        transaction.execute(sql, params![scan_id, repo_id, language.name, files, lines])?;
+        let (comments, blanks) = (language.comments as i64, language.blanks as i64);
+        transaction.execute(sql, params![scan_id, repo_id, language.name, files, lines, comments, blanks])?;
     }
 
     Ok(())

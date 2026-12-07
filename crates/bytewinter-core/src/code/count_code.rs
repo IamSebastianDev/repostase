@@ -6,7 +6,10 @@ use tokei::{Config, Language, LanguageType, Languages};
 pub struct LanguageStats {
     pub name: String,
     pub files: u64,
+    /// Lines of code, without comments and blanks.
     pub lines: u64,
+    pub comments: u64,
+    pub blanks: u64,
 }
 
 /// Counts files and lines of code per language, skipping the `excluded` paths
@@ -29,5 +32,9 @@ pub fn count_code(repo: &Path, excluded: &[&str]) -> Vec<LanguageStats> {
 fn to_language_stats((language, report): (&LanguageType, &Language)) -> LanguageStats {
     // Nothing outside this file should depend on tokei's types, so that we could
     // swap it out. "Lines" means code only, without blanks and comments.
-    LanguageStats { name: language.name().to_owned(), files: report.reports.len() as u64, lines: report.code as u64 }
+    let name = language.name().to_owned();
+    let files = report.reports.len() as u64;
+    let (lines, comments, blanks) = (report.code as u64, report.comments as u64, report.blanks as u64);
+
+    LanguageStats { name, files, lines, comments, blanks }
 }

@@ -1,5 +1,5 @@
 import { derived, type Grain } from '@grainular/grains';
-import { html } from '@grainular/nord';
+import { html, on } from '@grainular/nord';
 import { formatAge } from '../shared/format-age.js';
 import { formatBytes } from '../shared/format-bytes.js';
 import { formatCount } from '../shared/format-count.js';
@@ -28,7 +28,9 @@ const Row = ({ repo, roots, now, actions, query }: RowProps) => {
   return html`
     <tr data-repo="${repo.path}" data-state="${repo.state}" data-hidden="${missing}">
       <td class="name">
-        <div class="truncate">${name} <span class="text-muted text-xs">${folder}</span></div>
+        <button type="button" data-part="open" ${on('click', () => actions.onOpen(repo.path))}>
+          ${name} <span class="text-muted text-xs">${folder}</span>
+        </button>
       </td>
       <td class="state">${stateNames[repo.state]}</td>
       <td class="text-muted">${repo.ecosystems.join(', ')}</td>

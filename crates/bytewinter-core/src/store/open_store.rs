@@ -23,6 +23,22 @@ pub fn open_store(path: &Path) -> Result<Store> {
     // schema stays readable as SQL with nothing extra to ship. Every statement is
     // `IF NOT EXISTS`, which makes running it on each start harmless.
     connection.execute_batch(include_str!("schema.sql"))?;
+    add_missing_columns(&connection)?;
 
     Ok(Store { connection })
+}
+
+// `IF NOT EXISTS` leaves an existing table as it was, so columns added since a
+// database was created have to be added to it here.
+fn add_missing_columns(connection: &Connection) -> Result<()> {
+    for column in ["comments", "blanks"] {
+        let sql = "SELECT COUNT(*) FROM pragma_table_info('repo_languages') WHERE name = ?1";
+        let found: i64 = connection.query_row(sql, [column], |row| row.get(0))?;
+
+        if found == 0 {
+            connection.execute(&format!("ALTER TABLE repo_languages ADD COLUMN {column} INTEGER"), [])?;
+        }
+    }
+
+    Ok(())
 }

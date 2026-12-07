@@ -25,6 +25,7 @@ fn main() -> tauri::Result<()> {
     let builder = builder.manage(Session::default());
     let builder = builder.invoke_handler(tauri::generate_handler![
         overview,
+        repo_detail,
         roots,
         choose_root,
         plan_sweep,

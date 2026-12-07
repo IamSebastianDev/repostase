@@ -12,13 +12,14 @@ const nothing = () => {};
 const show = () => {
   const swept = Promise.withResolvers<string>();
   const restored = Promise.withResolvers<string>();
-  const actions = { onSweep: swept.resolve, onRestore: restored.resolve, onPin: nothing };
+  const opened = Promise.withResolvers<string>();
+  const actions = { onOpen: opened.resolve, onSweep: swept.resolve, onRestore: restored.resolve, onPin: nothing };
   const props = { overview, now: overview.scannedAt, error: null, actions };
   mount(() => Dashboard({ ...props, onSettings: nothing, onRescan: nothing, onReview: nothing }), {
     to: document.body,
   });
 
-  return { swept: swept.promise, restored: restored.promise };
+  return { swept: swept.promise, restored: restored.promise, opened: opened.promise };
 };
 
 const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[data-repo="${repo}"] .row-action`);
@@ -48,6 +49,14 @@ test('a stale repository can be swept and a swept one restored', async () => {
 
   expect(await swept).toBe('/code/atlas');
   expect(await restored).toBe('/code/ember');
+});
+
+test('a repository opens from its name', async () => {
+  const { opened } = show();
+
+  document.querySelector<HTMLButtonElement>('[data-repo="/code/atlas"] [data-part="open"]')!.click();
+
+  expect(await opened).toBe('/code/atlas');
 });
 
 test('an active repository can be swept by hand', async () => {

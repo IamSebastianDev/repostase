@@ -5,6 +5,7 @@ mod latest_scan;
 mod manifests;
 mod open_store;
 mod pins;
+mod repo_detail;
 mod roots;
 mod save_rescan;
 mod save_scan;
@@ -20,6 +21,7 @@ pub use manifests::{
 };
 pub use open_store::{Store, open_store};
 pub use pins::{pinned_repos, set_pinned};
+pub use repo_detail::{DetailArtifact, DetailLanguage, RepoDetail, repo_detail};
 pub use roots::{load_roots, save_roots};
 pub use save_rescan::save_rescan;
 pub use save_scan::save_scan;
