@@ -57,7 +57,7 @@
     }
   }
 
-  & .pins {
+  & .paths {
     @apply m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-auto overscroll-none p-0;
 
     & li {

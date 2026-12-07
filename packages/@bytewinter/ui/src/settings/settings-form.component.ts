@@ -16,7 +16,8 @@ type SettingsFormProps = {
   /** Whether the app starts when the user logs in. */
   readonly autostart: boolean;
   readonly onSave: (settings: Settings, autostart: boolean) => void;
-  readonly onChoose: () => void;
+  readonly onAddFolder: () => void;
+  readonly onRemoveFolder: (folder: string) => void;
   readonly onUnpin: (repo: string) => void;
   readonly onBack: () => void;
 };
@@ -42,7 +43,8 @@ const read = (form: HTMLFormElement, current: Settings, ecosystems: readonly Rul
 
 /** Everything the user can choose. */
 export const SettingsForm = (props: SettingsFormProps) => {
-  const { settings, ecosystems, autostart, roots, pins, error, onSave, onChoose, onUnpin, onBack } = props;
+  const { settings, ecosystems, autostart, roots, pins, error, onSave, onUnpin, onBack } = props;
+  const { onAddFolder, onRemoveFolder } = props;
   const submit = on('submit', (event) => {
     event.preventDefault();
     const chosen = read(event.target as HTMLFormElement, settings, ecosystems);
@@ -54,15 +56,23 @@ export const SettingsForm = (props: SettingsFormProps) => {
       <h2 class="m-0 text-base font-semibold">Settings</h2>
 
       <section>
-        <h3>Folder</h3>
+        <h3>Folders</h3>
         <div>
-          <div class="field">
-            <span>
-              <span class="block font-mono text-xs break-all">${roots.join(', ')}</span>
-              <small>Repositories are looked for in here.</small>
-            </span>
-            <button type="button" class="button" ${on('click', onChoose)}>Change folder…</button>
-          </div>
+          <ul class="paths">
+            ${roots.length === 0 ? html`<li class="text-muted">No folders.</li>` : null}
+            ${roots.map(
+              (folder) =>
+                html`<li>
+                  <span class="min-w-0 font-mono text-xs break-all">${folder}</span>
+                  <button type="button" data-part="remove-folder" ${on('click', () => onRemoveFolder(folder))}>
+                    Remove
+                  </button>
+                </li>`,
+            )}
+          </ul>
+          <button type="button" class="button self-start" data-part="add-folder" ${on('click', onAddFolder)}>
+            Add folder…
+          </button>
         </div>
       </section>
 
@@ -110,7 +120,7 @@ export const SettingsForm = (props: SettingsFormProps) => {
       <section>
         <h3>Pinned</h3>
         <div>
-          <ul class="pins">
+          <ul class="paths">
             ${pins.length === 0 ? html`<li class="text-muted">No pinned repositories.</li>` : null}
             ${pins.map(
               (repo) =>

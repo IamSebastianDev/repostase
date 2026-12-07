@@ -23,7 +23,7 @@ type SettingsPage = {
 
 /** Where the app is on the way from a folder to a finished sweep. */
 export type View =
-  | { readonly name: 'start'; readonly root: string | null; readonly error: string | null }
+  | { readonly name: 'start'; readonly roots: readonly string[]; readonly error: string | null }
   | { readonly name: 'dashboard'; readonly overview: Overview; readonly now: number; readonly error: string | null }
   | {
       readonly name: 'settings';
@@ -45,7 +45,7 @@ export type View =
   | { readonly name: 'restoring'; readonly repo: string }
   | { readonly name: 'done'; readonly result: SweepResult };
 
-const view = grain<View>({ name: 'start', root: null, error: null });
+const view = grain<View>({ name: 'start', roots: [], error: null });
 const progress = grain<JobProgress | null>(null);
 
 // One listener for as long as the app runs; only one job runs at a time.
@@ -57,8 +57,7 @@ const showHome = async (error: string | null = null) => {
   const overview = await invoke<Overview | null>('overview');
   if (overview) return view.set({ name: 'dashboard', overview, now: Math.floor(Date.now() / 1000), error });
 
-  const [root = null] = await invoke<string[]>('roots');
-  view.set({ name: 'start', root, error });
+  view.set({ name: 'start', roots: await invoke<string[]>('roots'), error });
 };
 
 // Every failure leads home with its message, from where the user can simply try
@@ -137,13 +136,14 @@ const pinFromHere = (repo: string, pinned: boolean) => {
   return pin(repo, pinned, current.name === 'detail' ? () => showDetail(repo) : () => showHome());
 };
 
-const chooseFolderInSettings = orHome(async () => {
-  await invoke('choose_root');
-  await showSettings();
-});
+const changeFolders = (change: () => Promise<unknown>) =>
+  orHome(async () => {
+    await change();
+    await showSettings();
+  })();
 
 const chooseFolder = orHome(async () => {
-  await invoke('choose_root');
+  await invoke('add_root');
   await showHome();
 });
 
@@ -181,7 +181,8 @@ export const sweepFlow = {
   restore,
   openSettings: () => void openSettings(),
   saveSettings,
-  chooseFolderInSettings: () => void chooseFolderInSettings(),
+  addFolder: () => void changeFolders(() => invoke('add_root')),
+  removeFolder: (root: string) => void changeFolders(() => invoke('remove_root', { root })),
   openRepo: (repo: string) => void openRepo(repo),
   pin: (repo: string, pinned: boolean) => void pinFromHere(repo, pinned),
   unpin: (repo: string) => void pin(repo, false, showSettings),

@@ -27,7 +27,10 @@ const show = (settings = current, autostart = false) => {
     enabled: settings.rules.toggled[choice.name] ?? choice.enabled,
   }));
   const props = { settings, ecosystems: enabled, autostart, roots: ['/code'], pins: [], error: null, onSave };
-  mount(() => SettingsForm({ ...props, onChoose: nothing, onUnpin: nothing, onBack: nothing }), { to: document.body });
+  mount(
+    () => SettingsForm({ ...props, onAddFolder: nothing, onRemoveFolder: nothing, onUnpin: nothing, onBack: nothing }),
+    { to: document.body },
+  );
 
   return saved;
 };
