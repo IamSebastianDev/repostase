@@ -1,0 +1,17 @@
+@reference '../theme/theme.css';
+
+/*
+ * The native bar ignores the theme, so its own look is switched off and WebKit's
+ * two parts, the track and the filled share, are styled instead.
+ */
+.job-progress {
+  @apply bg-raised block h-2 w-full appearance-none overflow-hidden rounded-full border-0;
+
+  &::-webkit-progress-bar {
+    @apply bg-raised;
+  }
+
+  &::-webkit-progress-value {
+    @apply bg-accent rounded-full;
+  }
+}

@@ -1,0 +1,13 @@
+@reference '../theme/theme.css';
+
+.button {
+  @apply border-line-strong text-ink h-11 cursor-pointer rounded-lg border bg-transparent px-5 text-sm font-medium;
+
+  &[data-variant='primary'] {
+    @apply bg-accent text-accent-ink border-transparent font-semibold;
+  }
+
+  &:disabled {
+    @apply cursor-default opacity-40;
+  }
+}

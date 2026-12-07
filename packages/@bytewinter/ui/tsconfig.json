@@ -1,0 +1,6 @@
+{
+  "extends": "@repository/configs/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"]
+  }
+}

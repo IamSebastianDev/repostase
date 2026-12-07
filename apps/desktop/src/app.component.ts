@@ -1,9 +1,29 @@
-import { html } from '@grainular/nord';
+import { JobStatus, SweepReview, SweepSummary, WindowFrame } from '@bytewinter/ui';
+import { derived } from '@grainular/grains';
+import { $render, html, type ComponentFragment } from '@grainular/nord';
+import { sweepFlow, type View } from './state/sweep.js';
+import { windowControls } from './state/window.js';
+import { Start } from './views/start.component.js';
 
-/** The frame of the dashboard window. */
-export const App = () => html`
-  <main class="grid min-h-dvh place-content-center gap-1 text-center">
-    <h1 class="m-0 text-xl font-semibold">Bytewinter</h1>
-    <p class="text-muted m-0 text-sm">Nothing scanned yet.</p>
-  </main>
-`;
+const { progress, chooseFolder, scan, sweep, stop, back } = sweepFlow;
+
+type Views = { [Name in View['name']]: (view: Extract<View, { name: Name }>) => ComponentFragment };
+
+const views: Views = {
+  start: ({ root, error }) => Start({ root, error, onChoose: chooseFolder, onScan: scan }),
+  scanning: () => JobStatus({ title: 'Scanning', progress, stopLabel: 'Cancel', onStop: stop }),
+  review: ({ review }) => SweepReview({ ...review, onCancel: back, onConfirm: sweep }),
+  sweeping: () => JobStatus({ title: 'Sweeping', progress, stopLabel: 'Stop after this repository', onStop: stop }),
+  done: ({ result }) => SweepSummary({ result, onDone: back }),
+};
+
+// TypeScript cannot tell that the entry picked by name takes that very view.
+const show = (view: View) => (views[view.name] as (view: View) => ComponentFragment)(view);
+
+/** The dashboard window. */
+export const App = () =>
+  WindowFrame({
+    title: 'Bytewinter',
+    controls: windowControls,
+    children: html`${$render(derived(sweepFlow.view, show))}`,
+  });

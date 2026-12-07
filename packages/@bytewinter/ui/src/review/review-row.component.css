@@ -1,0 +1,58 @@
+@reference '../theme/theme.css';
+
+.review-row {
+  @apply border-line flex items-start gap-4 border-b;
+
+  /* The three columns share a first line, and an opened list grows below it. */
+  & .repo,
+  & summary,
+  & .total {
+    @apply flex min-h-16 items-center py-2;
+  }
+
+  & .repo {
+    @apply min-w-56 flex-1 cursor-pointer gap-3.5;
+
+    & input {
+      @apply accent-accent m-0 size-5 shrink-0;
+    }
+  }
+
+  & details {
+    @apply min-w-0;
+
+    & summary {
+      @apply cursor-pointer list-none flex-wrap justify-end gap-2;
+
+      /* A caret says that there is more to see. */
+      &::after {
+        @apply text-muted text-xs content-['▸'];
+      }
+
+      &::-webkit-details-marker {
+        @apply hidden;
+      }
+    }
+
+    &[open] summary::after {
+      @apply rotate-90;
+    }
+
+    & ul {
+      @apply text-muted m-0 list-none pb-3 pl-0 text-right font-mono text-xs break-all;
+    }
+  }
+
+  & .chip {
+    @apply bg-raised rounded-md px-2 py-1 font-mono text-xs whitespace-nowrap;
+  }
+
+  & .total {
+    @apply text-muted w-20 shrink-0 justify-end font-mono text-sm;
+  }
+
+  /* The accent marks what will be freed, so only a checked row carries it. */
+  &:has(input:checked) .total {
+    @apply text-accent;
+  }
+}

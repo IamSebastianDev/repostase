@@ -1,0 +1,26 @@
+@reference '../theme/theme.css';
+
+.window-frame {
+  @apply bg-canvas flex h-dvh flex-col overflow-hidden rounded-xl;
+
+  & .window-header {
+    @apply bg-raised border-line h-window-header flex shrink-0 items-center gap-4 border-b px-4 select-none;
+
+    & h1 {
+      @apply m-0 text-sm font-semibold tracking-tight;
+    }
+  }
+
+  & .window-content {
+    @apply min-h-0 flex-1 overflow-auto overscroll-none;
+  }
+
+  /* Full screen has no corners to round and no use for window buttons. */
+  &[data-fullscreen='true'] {
+    @apply rounded-none;
+
+    & .traffic-lights {
+      @apply hidden;
+    }
+  }
+}

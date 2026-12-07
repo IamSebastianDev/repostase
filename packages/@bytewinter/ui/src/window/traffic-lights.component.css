@@ -1,0 +1,73 @@
+/* Drawn after the ones macOS gives a decorated window, symbols on hover included. */
+@reference '../theme/theme.css';
+
+.traffic-lights {
+  @apply flex items-center gap-2 px-0.5;
+
+  & button {
+    @apply relative flex size-3.5 items-center justify-center rounded-full border p-0;
+
+    &::before,
+    &::after {
+      @apply absolute hidden rounded-2xl bg-black/50;
+      content: '';
+    }
+  }
+
+  /* Pointing at any of the three reveals all three symbols. */
+  &:hover button::before,
+  &:hover button::after {
+    @apply block;
+  }
+
+  & [data-part='close'] {
+    @apply bg-close border-close-edge active:bg-close/80;
+
+    &::before,
+    &::after {
+      @apply h-0.5 w-2.5;
+    }
+
+    &::before {
+      @apply rotate-45;
+    }
+
+    &::after {
+      @apply -rotate-45;
+    }
+  }
+
+  & [data-part='minimize'] {
+    @apply bg-minimize border-minimize-edge active:bg-minimize/80;
+
+    &::before {
+      @apply h-0.5 w-2;
+    }
+
+    &::after {
+      content: none;
+    }
+  }
+
+  /* Two corners of a square, pulled apart. */
+  & [data-part='fullscreen'] {
+    @apply bg-fullscreen border-fullscreen-edge active:bg-fullscreen/80;
+
+    &::before,
+    &::after {
+      @apply size-1.5 rounded-xs;
+    }
+
+    &::before {
+      clip-path: polygon(85% 0, 0 0, 0 85%);
+    }
+
+    &::after {
+      clip-path: polygon(100% 15%, 100% 100%, 15% 100%);
+    }
+  }
+
+  &[data-focused='false'] button {
+    @apply border-white/30 bg-white/20;
+  }
+}
