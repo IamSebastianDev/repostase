@@ -48,3 +48,10 @@ test('a stale repository can be swept and a swept one restored, an active one ne
   expect(await restored).toBe('/code/ember');
   expect(button('/code/current')).toBeNull();
 });
+
+test('the sweeps so far are added up and marked in the history', () => {
+  show();
+
+  expect(text('[data-part="reclaimed"]')).toBe('Reclaimed to date: 12.0 GB over 1 sweep');
+  expect(document.body.textContent).toContain('Sweep −12.0 GB');
+});

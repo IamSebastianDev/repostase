@@ -17,4 +17,9 @@ export const overview: Overview = {
   repos: [repo('atlas', 'stale', 3_000_000_000), repo('current', 'active', 800_000_000), repo('ember', 'swept', 0)],
   languages: [{ name: 'Rust', lines: 3_600 }],
   reclaimedBytes: 12_000_000_000,
+  history: [
+    { scannedAt: 1_799_000_000, totalBytes: 20_000_000_000 },
+    { scannedAt: 1_800_000_000, totalBytes: 8_000_000_000 },
+  ],
+  sweeps: [{ sweptAt: 1_799_500_000, bytes: 12_000_000_000 }],
 };

@@ -6,7 +6,7 @@ const shown = 6;
 
 /** The biggest languages by lines of code. */
 export const LanguageList = ({ languages, total }: { languages: readonly Language[]; total: number }) => html`
-  <section class="dashboard-card flex min-w-80 flex-1 flex-col gap-3.5">
+  <section class="flex flex-col gap-3.5">
     <h3>Languages by lines</h3>
     <ul class="m-0 flex list-none flex-col gap-2 p-0 text-sm">
       ${languages.slice(0, shown).map(

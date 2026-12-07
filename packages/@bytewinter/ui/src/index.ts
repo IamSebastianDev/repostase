@@ -1,5 +1,6 @@
 export { Dashboard } from './dashboard/dashboard.component.js';
-export type { Language, Overview, OverviewRepo, RepoState, Sizes } from './dashboard/overview.js';
+export type { HistoryPoint, Language, Overview, OverviewRepo, RepoState } from './dashboard/overview.js';
+export type { Sizes, SweepTotal } from './dashboard/overview.js';
 export type { RowActions } from './dashboard/row-actions.js';
 export { RestoreLog } from './restore/restore-log.component.js';
 export { TrayPopover } from './tray/tray-popover.component.js';

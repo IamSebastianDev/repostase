@@ -1,6 +1,7 @@
 import { html, on } from '@grainular/nord';
 import { formatBytes } from '../shared/format-bytes.js';
 import { formatSince } from '../shared/format-since.js';
+import { HistoryChart } from './history-chart.component.js';
 import { KpiCards } from './kpi-cards.component.js';
 import { LanguageList } from './language-list.component.js';
 import type { Overview } from './overview.js';
@@ -48,7 +49,12 @@ export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview, 
       ${KpiCards({ overview, summary })}
 
       <div class="flex flex-wrap gap-4">
-        ${SpaceBreakdown(summary.sizes)} ${LanguageList({ languages: overview.languages, total: summary.lines })}
+        ${HistoryChart({ history: overview.history, sweeps: overview.sweeps, reclaimed: overview.reclaimedBytes })}
+        <div class="dashboard-card flex min-w-0 grow basis-80 flex-col gap-3.5">
+          ${SpaceBreakdown(summary.sizes)}
+          <hr class="border-line m-0 w-full" />
+          ${LanguageList({ languages: overview.languages, total: summary.lines })}
+        </div>
       </div>
 
       ${RepoTable({ repos: overview.repos, now, actions })}
