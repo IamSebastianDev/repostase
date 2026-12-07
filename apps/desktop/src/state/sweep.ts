@@ -1,4 +1,4 @@
-import type { JobProgress, Overview, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -11,10 +11,18 @@ type Review = {
   readonly failures: number;
 };
 
+/** The settings as the shell hands them over. */
+type SettingsPage = {
+  readonly settings: Settings;
+  readonly roots: readonly string[];
+  readonly pins: readonly string[];
+};
+
 /** Where the app is on the way from a folder to a finished sweep. */
 export type View =
   | { readonly name: 'start'; readonly root: string | null; readonly error: string | null }
   | { readonly name: 'dashboard'; readonly overview: Overview; readonly now: number; readonly error: string | null }
+  | { readonly name: 'settings'; readonly page: SettingsPage; readonly error: string | null }
   | { readonly name: 'scanning' }
   | { readonly name: 'review'; readonly review: Review }
   | { readonly name: 'sweeping' }
@@ -72,6 +80,31 @@ const restore = (repo: string) => {
   void restoreJob.run(repo);
 };
 
+const showSettings = async (error: string | null = null) => {
+  const page = await invoke<SettingsPage>('get_settings');
+  view.set({ name: 'settings', page, error });
+};
+
+const openSettings = orHome(showSettings);
+
+// A refused value keeps the user on the settings, next to the reason.
+const saveSettings = (settings: Settings) =>
+  void invoke('update_settings', { settings }).then(
+    () => back(),
+    (error: unknown) => showSettings(String(error)),
+  );
+
+const pin = (repo: string, pinned: boolean, then: () => Promise<unknown>) =>
+  orHome(async () => {
+    await invoke('pin_repo', { repo, pinned });
+    await then();
+  })();
+
+const chooseFolderInSettings = orHome(async () => {
+  await invoke('choose_root');
+  await showSettings();
+});
+
 const chooseFolder = orHome(async () => {
   await invoke('choose_root');
   await showHome();
@@ -83,12 +116,16 @@ void back();
 
 // The menu bar popover can ask for a review, or sweep on its own. Neither may pull
 // the window away from a job that is running in it.
-const idle: readonly View['name'][] = ['start', 'dashboard', 'done'];
+const idle: readonly View['name'][] = ['start', 'dashboard', 'settings', 'done'];
 const whenIdle = (act: () => void) => () => void (idle.includes(view().name) && act());
 
 void listen(
   'review-requested',
   whenIdle(() => void review()),
+);
+void listen(
+  'settings-requested',
+  whenIdle(() => void openSettings()),
 );
 void listen(
   'overview-changed',
@@ -103,6 +140,11 @@ export const sweepFlow = {
   review: () => void review(),
   sweepRepo: (repo: string) => void review(repo),
   restore,
+  openSettings: () => void openSettings(),
+  saveSettings,
+  chooseFolderInSettings: () => void chooseFolderInSettings(),
+  pin: (repo: string, pinned: boolean) => void pin(repo, pinned, back),
+  unpin: (repo: string) => void pin(repo, false, showSettings),
   rescan: () => void rescan(),
   sweep: (selected: string[]) => void sweep(selected),
   stop: () => void invoke('cancel_job'),

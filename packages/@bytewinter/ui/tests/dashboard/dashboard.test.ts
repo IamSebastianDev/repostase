@@ -12,14 +12,16 @@ const nothing = () => {};
 const show = () => {
   const swept = Promise.withResolvers<string>();
   const restored = Promise.withResolvers<string>();
-  const actions = { onSweep: swept.resolve, onRestore: restored.resolve };
+  const actions = { onSweep: swept.resolve, onRestore: restored.resolve, onPin: nothing };
   const props = { overview, now: overview.scannedAt, error: null, actions };
-  mount(() => Dashboard({ ...props, onChoose: nothing, onRescan: nothing, onReview: nothing }), { to: document.body });
+  mount(() => Dashboard({ ...props, onSettings: nothing, onRescan: nothing, onReview: nothing }), {
+    to: document.body,
+  });
 
   return { swept: swept.promise, restored: restored.promise };
 };
 
-const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[data-repo="${repo}"] button`);
+const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[data-repo="${repo}"] .row-action`);
 
 const text = (selector: string) => document.querySelector(selector)!.textContent.replace(/\s+/g, ' ').trim();
 

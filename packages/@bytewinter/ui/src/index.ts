@@ -3,6 +3,8 @@ export type { HistoryPoint, Language, Overview, OverviewRepo, RepoState } from '
 export type { Sizes, SweepTotal } from './dashboard/overview.js';
 export type { RowActions } from './dashboard/row-actions.js';
 export { RestoreLog } from './restore/restore-log.component.js';
+export type { Settings } from './settings/settings.js';
+export { SettingsForm } from './settings/settings-form.component.js';
 export { TrayPopover } from './tray/tray-popover.component.js';
 export type { JobProgress } from './job/job-progress.js';
 export { JobStatus } from './job/job-status.component.js';

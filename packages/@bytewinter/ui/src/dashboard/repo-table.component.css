@@ -31,6 +31,10 @@
     }
   }
 
+  & .pin {
+    @apply text-muted h-8 cursor-pointer border-0 bg-transparent px-1 text-sm;
+  }
+
   & .state {
     @apply bg-raised rounded-full px-2.5 py-1 text-xs;
 

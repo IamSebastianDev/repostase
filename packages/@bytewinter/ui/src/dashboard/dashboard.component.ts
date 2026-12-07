@@ -16,14 +16,14 @@ type DashboardProps = {
   readonly overview: Overview;
   readonly now: number;
   readonly error: string | null;
-  readonly onChoose: () => void;
+  readonly onSettings: () => void;
   readonly onRescan: () => void;
   readonly onReview: () => void;
   readonly actions: RowActions;
 };
 
 /** What the chosen folders hold, and the way to sweep them. */
-export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview, actions }: DashboardProps) => {
+export const Dashboard = ({ overview, now, error, onSettings, onRescan, onReview, actions }: DashboardProps) => {
   const summary = summarize(overview);
 
   return html`
@@ -38,7 +38,7 @@ export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview, 
           ${error ? html`<p class="text-warning mt-1 mb-0 text-sm">${error}</p>` : null}
         </div>
         <div class="flex flex-wrap gap-3">
-          <button type="button" class="button" ${on('click', onChoose)}>Change folder…</button>
+          <button type="button" class="button" data-part="settings" ${on('click', onSettings)}>Settings</button>
           <button type="button" class="button" data-part="rescan" ${on('click', onRescan)}>Rescan</button>
           <button type="button" class="button" data-variant="primary" data-part="review" ${on('click', onReview)}>
             Review sweep · ${formatBytes(summary.sweepable)}

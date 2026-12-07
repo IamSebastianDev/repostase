@@ -25,6 +25,9 @@ fn main() -> tauri::Result<()> {
         sweep_now,
         open_dashboard,
         quit,
+        get_settings,
+        update_settings,
+        pin_repo,
         cancel_job
     ]);
     let builder = builder.on_window_event(handle_window_event);
