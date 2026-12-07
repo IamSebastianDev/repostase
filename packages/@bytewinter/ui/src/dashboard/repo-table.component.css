@@ -1,30 +1,102 @@
 @reference '../theme/theme.css';
 
 .repo-table {
-  @apply overflow-hidden;
+  /* Clipping, unlike hiding, leaves the table head free to stick. */
+  @apply overflow-clip;
+
+  & input[type='search'] {
+    @apply bg-sunken border-line text-ink h-9 w-64 max-w-full rounded-lg border px-3 text-sm;
+  }
 
   & table {
-    @apply w-full border-collapse text-sm whitespace-nowrap;
+    @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap;
   }
 
   & th {
-    @apply border-line text-muted border-b px-4 py-2.5 text-left text-xs font-medium;
+    @apply border-line bg-canvas text-muted sticky top-0 z-10 border-y px-4 py-2 text-left text-xs font-medium;
+  }
+
+  & th.text-right {
+    @apply text-right;
   }
 
   & td {
-    @apply border-raised border-b px-4 py-3;
+    @apply border-raised border-b px-4 py-2.5;
   }
 
-  & .reclaimable {
-    @apply text-accent;
+  /* The name takes what the other columns leave, and truncates within it. */
+  & .name {
+    @apply w-full max-w-0;
+  }
+
+  & tbody tr:hover {
+    @apply bg-raised;
+  }
+
+  & tbody tr[data-hidden] {
+    @apply hidden;
+  }
+
+  &:has([value='stale']:checked) tbody tr:not([data-state='stale']),
+  &:has([value='active']:checked) tbody tr:not([data-state='active']),
+  &:has([value='swept']:checked) tbody tr:not([data-state='swept']),
+  &:has([value='pinned']:checked) tbody tr:not([data-state='pinned']) {
+    @apply hidden;
+  }
+
+  /* A dot in the state's colour reads faster than a column of filled pills. */
+  & .state {
+    @apply flex shrink-0 items-center gap-1.5;
+
+    &::before {
+      @apply bg-kept size-2 rounded-full;
+      content: '';
+    }
+  }
+
+  & [data-state='stale'] .state::before {
+    @apply bg-warning;
+  }
+
+  & [data-state='swept'] .state::before {
+    @apply bg-accent;
+  }
+
+  & [data-state='pinned'] .state::before {
+    @apply bg-pinned;
+  }
+
+  /* The bar shows how much of the repository is build output. */
+  & .output {
+    @apply min-w-32;
+
+    & .share {
+      @apply bg-raised mt-1.5 h-1 overflow-hidden rounded-full;
+
+      & span {
+        @apply bg-accent-dim block h-full;
+      }
+    }
 
     &[data-empty] {
       @apply text-muted;
     }
   }
 
+  & [data-state='stale'] .output:not([data-empty]) {
+    @apply text-accent;
+
+    & .share span {
+      @apply bg-accent;
+    }
+  }
+
   & .row-action {
-    @apply border-line-strong text-ink h-8 cursor-pointer rounded-md border bg-transparent px-3.5 text-sm;
+    @apply border-line-strong text-ink h-8 w-20 cursor-pointer rounded-md border bg-transparent text-sm;
+
+    &[data-state='active'] {
+      @apply text-muted;
+    }
 
     &[data-state='swept'] {
       @apply border-accent text-accent;
@@ -32,22 +104,6 @@
   }
 
   & .pin {
-    @apply text-muted h-8 cursor-pointer border-0 bg-transparent px-1 text-sm;
-  }
-
-  & .state {
-    @apply bg-raised rounded-full px-2.5 py-1 text-xs;
-
-    &[data-state='stale'] {
-      @apply bg-stale-surface text-warning;
-    }
-
-    &[data-state='pinned'] {
-      @apply bg-pinned-surface text-pinned;
-    }
-
-    &[data-state='swept'] {
-      @apply bg-swept-surface text-accent;
-    }
+    @apply text-muted hover:text-ink h-8 w-12 cursor-pointer border-0 bg-transparent text-sm;
   }
 }

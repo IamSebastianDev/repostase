@@ -35,8 +35,6 @@ impl Default for PlanConfig {
 #[serde(rename_all = "lowercase")]
 pub enum SkipReason {
     Pinned,
-    /// Recently worked on, or without any recorded activity.
-    Active,
     /// A file inside an artifact changed within the quiet window.
     Building,
 }
@@ -51,6 +49,8 @@ pub struct PlanItem {
     pub bytes: u64,
     /// Uncommitted files, which stay untouched.
     pub kept_uncommitted_files: u64,
+    /// Recently worked on, so only swept when the user picks it.
+    pub active: bool,
 }
 
 /// A repository the sweep would leave alone.
@@ -73,7 +73,10 @@ pub struct Kept {
 /// What a sweep would do right now.
 #[derive(Serialize)]
 pub struct Plan {
+    /// The stale repositories: what a sweep takes unless told otherwise.
     pub items: Vec<PlanItem>,
+    /// Recently worked on, or without any recorded activity.
+    pub active: Vec<PlanItem>,
     pub skipped: Vec<Skipped>,
     pub kept: Vec<Kept>,
 }
@@ -83,16 +86,27 @@ impl Plan {
     pub fn reclaimable_bytes(&self) -> u64 {
         self.items.iter().map(|item| item.bytes).sum()
     }
+
+    // This is the only way an active repository gets into a sweep. Everything that
+    // runs unattended takes `items` as it is and so never reaches one.
+    /// Narrows the sweep to the picked repositories, active ones included.
+    pub fn pick(&mut self, picked: &[PathBuf]) {
+        self.items.append(&mut self.active);
+        self.items.retain(|item| picked.contains(&item.path));
+    }
 }
 
-/// Splits the repositories with artifacts into those to clean and those to skip,
-/// largest first. Deletes nothing.
+/// Sorts the repositories with artifacts into stale, active and skipped ones,
+/// each largest first. Deletes nothing.
 pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
     let mut items = Vec::new();
+    let mut active = Vec::new();
     let mut skipped = Vec::new();
     let mut kept = Vec::new();
     for repo in repos {
         let reason = skip_reason(repo, config, now);
+        let stale_before = now - config.stale_after_days * DAY;
+        let recent = is_active(&repo.path, repo.last_activity, config, stale_before);
 
         // Kept folders are only worth explaining where a sweep would otherwise have
         // taken them.
@@ -108,15 +122,17 @@ pub fn plan_sweep(repos: &[RepoStats], config: &PlanConfig, now: i64) -> Plan {
 
         match reason {
             Some(reason) => skipped.push(to_skipped(repo, reason)),
-            None => items.push(to_item(repo)),
+            None if recent => active.push(to_item(repo, true)),
+            None => items.push(to_item(repo, false)),
         }
     }
 
     // The biggest wins go on top, where the user looks first.
     items.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
+    active.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     skipped.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
 
-    Plan { items, skipped, kept }
+    Plan { items, active, skipped, kept }
 }
 
 /// Returns the first reason to leave a repository alone, if there is one.
@@ -125,11 +141,6 @@ fn skip_reason(repo: &RepoStats, config: &PlanConfig, now: i64) -> Option<SkipRe
     // reason shown is the most meaningful one.
     if config.pinned.contains(&repo.path) {
         return Some(SkipReason::Pinned);
-    }
-
-    let stale_before = now - config.stale_after_days * DAY;
-    if is_active(&repo.path, repo.last_activity, config, stale_before) {
-        return Some(SkipReason::Active);
     }
 
     if is_building(repo, now - config.quiet_window_secs) {
@@ -164,13 +175,14 @@ fn is_building(repo: &RepoStats, quiet_since: i64) -> bool {
 }
 
 /// Builds the plan entry of a repository to clean.
-fn to_item(repo: &RepoStats) -> PlanItem {
+fn to_item(repo: &RepoStats, active: bool) -> PlanItem {
     PlanItem {
         path: repo.path.clone(),
         last_activity: repo.last_activity,
         artifacts: repo.artifacts.clone(),
         bytes: repo.sizes.regenerable,
         kept_uncommitted_files: repo.uncommitted_files,
+        active,
     }
 }
 

@@ -149,9 +149,10 @@ fn skips_repositories_that_must_not_be_touched() {
     let plan = plan_sweep(&repos, &config, NOW);
 
     assert!(plan.items.is_empty());
+    let [recent] = plan.active.as_slice() else { panic!("one repository is active") };
+    assert_eq!(recent.path, active);
     let reasons: Vec<_> = plan.skipped.iter().map(|skipped| (skipped.path.clone(), skipped.reason)).collect();
-    assert_eq!(reasons.len(), 3);
-    assert!(reasons.contains(&(active, SkipReason::Active)));
+    assert_eq!(reasons.len(), 2);
     assert!(reasons.contains(&(pinned, SkipReason::Pinned)));
     assert!(reasons.contains(&(building, SkipReason::Building)));
 }
@@ -191,7 +192,7 @@ fn a_repository_leaves_the_repositories_inside_it_to_themselves() {
 }
 
 #[test]
-fn a_repository_without_any_commit_is_never_swept() {
+fn a_repository_without_any_commit_counts_as_active() {
     let root = tempdir().expect("tempdir");
     let repo = git_repo(&root.path().join("fresh"));
     write_file(&repo.join("Cargo.toml"), "[package]\nname = \"fresh\"\n");
@@ -202,8 +203,7 @@ fn a_repository_without_any_commit_is_never_swept() {
     let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &PlanConfig::default(), NOW);
 
     assert!(plan.items.is_empty());
-    let reasons: Vec<_> = plan.skipped.iter().map(|skipped| skipped.reason).collect();
-    assert_eq!(reasons, [SkipReason::Active]);
+    assert_eq!(plan.active.len(), 1);
 }
 
 /// A stale project with a pushed clone inside its build output.

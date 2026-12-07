@@ -10,7 +10,7 @@ use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, RebuildStep, StepR
 use bytewinter_core::rebuild::{rebuild_repo, rebuild_steps, run_step};
 use bytewinter_core::scanner::scan_repo;
 use bytewinter_core::store::{Store, open_store, pending_manifest, restore_times};
-use bytewinter_core::sweep::{ALLOWLIST, Artifact, PlanConfig, SkipReason, SweepRequest, execute_sweep, plan_sweep};
+use bytewinter_core::sweep::{ALLOWLIST, Artifact, PlanConfig, SweepRequest, execute_sweep, plan_sweep};
 use fixtures::{DAY, rust_project, write_file};
 use tempfile::{TempDir, tempdir};
 
@@ -57,8 +57,8 @@ fn restore_rebuilds_the_project_and_keeps_it_from_being_swept_right_again() {
     let restored_at = restore_times(&store).expect("times");
     let config = PlanConfig { restored_at, ..PlanConfig::default() };
     let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &config, NOW + DAY);
-    let reasons: Vec<_> = plan.skipped.iter().map(|skipped| skipped.reason).collect();
-    assert_eq!(reasons, [SkipReason::Active]);
+    assert!(plan.items.is_empty());
+    assert_eq!(plan.active.len(), 1);
 }
 
 #[test]

@@ -22,11 +22,14 @@ fn review(app: &AppHandle, session: &Session, only: Option<&Path>) -> Result<Val
     let prepared = scan_and_plan(app, session, only)?;
 
     // A scan takes a while, and the user may well have turned to something else.
-    let ready = format_bytes(prepared.plan.reclaimable_bytes());
-    notify_if_away(app, &format!("{ready} ready to reclaim"));
+    let ready = prepared.plan.reclaimable_bytes();
+    if ready > 0 {
+        notify_if_away(app, &format!("{} ready to reclaim", format_bytes(ready)));
+    }
 
     let failures = prepared.report.failures.len();
-    let answer = json!({ "plan": &prepared.plan, "now": prepared.now, "failures": failures });
+    let (plan, roots, now) = (&prepared.plan, &prepared.roots, prepared.now);
+    let answer = json!({ "plan": plan, "roots": roots, "now": now, "failures": failures });
     let mut reviewed = session.reviewed.lock().map_err(|_| anyhow!("the previous job crashed"))?;
     *reviewed = Some(prepared);
 

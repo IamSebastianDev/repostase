@@ -1,17 +1,22 @@
 import { derived, grain } from '@grainular/grains';
 import { html, on } from '@grainular/nord';
+import { checkedWhen } from '../shared/checked-when.directive.js';
 import { formatBytes } from '../shared/format-bytes.js';
-import { Stat } from '../shared/stat.component.js';
 import { LeftAlone } from './left-alone.component.js';
-import { ReviewRow } from './review-row.component.js';
+import { ReviewGroup } from './review-group.component.js';
 import type { PlannedRepo, SweepPlan } from './sweep-plan.js';
 import '../shared/button.css';
+import '../shared/segmented.css';
+import './sweep-review.component.css';
 
 type SweepReviewProps = {
   readonly plan: SweepPlan;
+  readonly roots: readonly string[];
   readonly now: number;
   /** How many repositories could not be scanned. */
   readonly failures: number;
+  /** Starts with active repositories checked: for a review the user asked for by name. */
+  readonly checkActive?: boolean;
   readonly onCancel: () => void;
   /** Receives the paths of the repositories left checked. */
   readonly onConfirm: (repos: string[]) => void;
@@ -21,51 +26,79 @@ const totalBytes = (repos: readonly PlannedRepo[]) => repos.reduce((sum, repo) =
 const countRepos = (count: number) => `${count} ${count === 1 ? 'repository' : 'repositories'}`;
 
 /** The dry run, shown in full before anything is deleted. */
-export const SweepReview = ({ plan, now, failures, onCancel, onConfirm }: SweepReviewProps) => {
-  // Everything starts out checked. Which stay that way matters only here, so the
-  // state lives in this component.
-  const unchecked = grain<ReadonlySet<string>>(new Set());
-  const chosen = derived(unchecked, (excluded) => plan.items.filter((repo) => !excluded.has(repo.path)));
-  const toggle = (path: string) => (checked: boolean) =>
-    unchecked.update((current) => {
-      const next = new Set(current);
-      next[checked ? 'delete' : 'add'](path);
-      return next;
-    });
+export const SweepReview = (props: SweepReviewProps) => {
+  const { plan, roots, now, failures, checkActive = false, onCancel, onConfirm } = props;
+  const all = [...plan.items, ...plan.active];
 
-  const largestFirst = plan.items.toSorted((a, b) => b.bytes - a.bytes);
-  const freed = derived(chosen, (repos) => formatBytes(totalBytes(repos)));
+  // Stale repositories start out checked, active ones do not. Which stay that way
+  // matters only here, so the state lives in this component.
+  const initially = checkActive ? all : plan.items;
+  const picked = grain<ReadonlySet<string>>(new Set(initially.map((repo) => repo.path)));
+  const chosen = derived(picked, (paths) => all.filter((repo) => paths.has(repo.path)));
+  const read = (container: Element) => {
+    const boxes = [...container.querySelectorAll<HTMLInputElement>('input[data-repo]:checked')];
+    picked.set(new Set(boxes.map((box) => box.dataset['repo']!)));
+  };
+
+  // Without anything stale the review opens on the active ones.
+  const opensOnActive = plan.items.length === 0 && plan.active.length > 0;
+  const tabs = [
+    { kind: 'stale' as const, label: 'Stale', repos: plan.items, open: !opensOnActive },
+    { kind: 'active' as const, label: 'Active', repos: plan.active, open: opensOnActive },
+  ];
+
   const action = derived(chosen, (repos) => `Sweep ${countRepos(repos.length)} · ${formatBytes(totalBytes(repos))}`);
+  const warning = derived(chosen, (repos) => {
+    const active = repos.filter((repo) => repo.active).length;
+    return active > 0 ? `Includes ${active} active ${active === 1 ? 'repository' : 'repositories'}.` : '';
+  });
   const confirm = () => onConfirm(chosen().map((repo) => repo.path));
 
+  const changed = on('change', ({ currentTarget }) => read(currentTarget as Element));
+
   return html`
-    <section class="flex h-full w-full flex-col">
-      <header class="px-7 pt-6 pb-4">
+    <section class="sweep-review" ${changed}>
+      <header class="px-6 pt-5">
         <h2 class="m-0 text-xl font-semibold">Review sweep</h2>
-        <p class="text-muted mt-1.5 mb-0 text-sm">
-          Nothing is deleted until you confirm. Only regenerable build output is removed, permanently.
+        <p class="text-muted mt-1 mb-0 text-sm">
+          Nothing is deleted until you confirm. Only build output goes, permanently.
         </p>
+        <details class="text-muted mt-1 text-sm">
+          <summary class="cursor-pointer">What always stays?</summary>
+          <p class="text-ink-soft mt-2 mb-0">
+            Tracked files, uncommitted changes and ignored files the app does not recognise (like
+            <span class="font-mono">.env</span>). Each folder is matched to a manifest, such as
+            <span class="font-mono">target/</span> next to a <span class="font-mono">Cargo.toml</span>.
+          </p>
+        </details>
+        <div class="segmented tabs mt-4 w-fit">
+          ${tabs.map(
+            ({ kind, label, repos, open }) =>
+              html`<label>
+                <input type="radio" name="review-tab" value="${kind}" ${checkedWhen(open)} />
+                ${label}
+                <span class="count">${repos.length} · ${formatBytes(totalBytes(repos))}</span>
+              </label>`,
+          )}
+        </div>
       </header>
 
-      <div class="flex flex-wrap gap-3 px-7">
-        ${Stat({ label: 'Repositories', value: derived(chosen, (repos) => repos.length) })}
-        ${Stat({ label: 'Will be freed', value: freed, highlighted: true })}
-        ${Stat({ label: 'Source files touched', value: 0 })}
-      </div>
-
-      <p class="bg-raised text-ink-soft mx-7 mt-4 mb-0 rounded-lg px-4 py-3 text-sm">
-        Tracked files, uncommitted changes and ignored files the app does not recognise (like
-        <span class="font-mono">.env</span>) always stay. Each folder is matched to a manifest, such as
-        <span class="font-mono">target/</span> next to a <span class="font-mono">Cargo.toml</span>.
-      </p>
-
-      <div class="min-h-0 flex-1 overflow-auto overscroll-none px-7 pt-2">
-        ${plan.items.length === 0 ? html`<p class="text-muted text-sm">Nothing to sweep right now.</p>` : null}
-        ${largestFirst.map((repo) => ReviewRow({ repo, now, onToggle: toggle(repo.path) }))}
+      <div class="min-h-0 flex-1 overflow-auto overscroll-none px-6">
+        ${tabs.map(({ kind, repos }) =>
+          ReviewGroup({
+            kind,
+            repos,
+            roots,
+            now,
+            checked: kind === 'stale' || checkActive,
+            onSetAll: read,
+          }),
+        )}
         ${LeftAlone({ kept: plan.kept, skipped: plan.skipped, failures })}
       </div>
 
-      <footer class="border-line flex flex-wrap items-center justify-end gap-3 border-t px-7 py-4">
+      <footer class="border-line flex flex-wrap items-center justify-end gap-3 border-t px-6 py-4">
+        <p class="text-warning m-0 mr-auto text-sm" data-part="warning">${warning}</p>
         <button type="button" class="button" data-part="cancel" ${on('click', onCancel)}>Cancel</button>
         <button
           type="button"

@@ -2,9 +2,11 @@ import { html, on } from '@grainular/nord';
 import type { OverviewRepo, RepoState } from './overview.js';
 import type { RowActions } from './row-actions.js';
 
-// Active and pinned repositories are left alone, so they offer nothing.
+// An active repository is never swept by itself, but may be picked. Sweeping always
+// leads to the review first. Pinned ones offer nothing.
 const offers: Partial<Record<RepoState, { readonly label: string; readonly run: 'onSweep' | 'onRestore' }>> = {
   stale: { label: 'Sweep', run: 'onSweep' },
+  active: { label: 'Sweep…', run: 'onSweep' },
   swept: { label: 'Restore', run: 'onRestore' },
 };
 
@@ -13,7 +15,7 @@ type RowActionProps = { readonly repo: OverviewRepo; readonly actions: RowAction
 /** The button a repository's state allows for, if any. */
 const StateAction = ({ repo, actions }: RowActionProps) => {
   const offer = offers[repo.state];
-  const nothingToSweep = repo.state === 'stale' && repo.sizes.regenerable === 0;
+  const nothingToSweep = offer?.run === 'onSweep' && repo.sizes.regenerable === 0;
   if (!offer || nothingToSweep) return null;
 
   return html`

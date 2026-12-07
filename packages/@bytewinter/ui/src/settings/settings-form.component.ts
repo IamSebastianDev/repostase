@@ -1,6 +1,5 @@
 import { html, on } from '@grainular/nord';
-import { Panel } from '../shared/panel.component.js';
-import { checkedWhen } from './checked-when.directive.js';
+import { checkedWhen } from '../shared/checked-when.directive.js';
 import type { Settings } from './settings.js';
 import '../shared/button.css';
 import './settings-form.component.css';
@@ -41,37 +40,49 @@ export const SettingsForm = (props: SettingsFormProps) => {
     onSave(chosen.settings, chosen.autostart);
   });
 
-  return Panel({
-    children: html`
-      <form class="settings-form" ${submit}>
-        <h2 class="m-0 text-base font-semibold">Settings</h2>
+  return html`
+    <form class="settings-form" ${submit}>
+      <h2 class="m-0 text-xl font-semibold">Settings</h2>
 
+      <section>
+        <h3>Folder</h3>
         <div class="field">
-          <span class="min-w-0 font-mono text-xs break-all">${roots.join(', ')}</span>
-          <button type="button" class="button" ${on('click', onChoose)}>Change folder…</button>
+          <span>
+            <span class="block font-mono text-xs break-all">${roots.join(', ')}</span>
+            <small>Repositories are looked for in here.</small>
+          </span>
+          <button type="button" class="button" data-size="small" ${on('click', onChoose)}>Change folder…</button>
         </div>
+      </section>
 
+      <section>
+        <h3>Schedule</h3>
         <label class="field">
-          <span>Stale after days without activity</span>
+          <span>
+            Stale after
+            <small>Days without activity until a repository counts as stale.</small>
+          </span>
           <input type="number" name="staleAfterDays" min="1" required value="${settings.staleAfterDays}" />
         </label>
         <label class="field">
-          <span>Scan every (hours)</span>
+          <span>
+            Scan every
+            <small>Hours between scheduled scans.</small>
+          </span>
           <input type="number" name="scanEveryHours" min="1" required value="${settings.scanEveryHours}" />
         </label>
-
         <fieldset>
           <legend>When a scheduled scan finds stale build output</legend>
-          <label>
+          <label class="check">
             <input type="radio" name="mode" value="review" ${checkedWhen(settings.mode === 'review')} />
             Tell me, and wait for my review
           </label>
-          <label>
+          <label class="check">
             <input type="radio" name="mode" value="automatic" ${checkedWhen(settings.mode === 'automatic')} />
             Delete it without asking, permanently
           </label>
+          <small>Active repositories are never swept by the schedule.</small>
         </fieldset>
-
         <label class="check">
           <input type="checkbox" name="paused" checked="${settings.paused}" />
           Pause the schedule
@@ -80,28 +91,29 @@ export const SettingsForm = (props: SettingsFormProps) => {
           <input type="checkbox" name="autostart" checked="${autostart}" />
           Start at login, in the menu bar
         </label>
+      </section>
 
-        <div>
-          <div class="text-muted text-xs">Pinned repositories, never swept</div>
-          <ul class="pins">
-            ${pins.length === 0 ? html`<li class="text-muted">None. Pin one from the dashboard.</li>` : null}
-            ${pins.map(
-              (repo) =>
-                html`<li>
-                  <span class="min-w-0 font-mono text-xs break-all">${repo}</span>
-                  <button type="button" data-part="unpin" ${on('click', () => onUnpin(repo))}>Unpin</button>
-                </li>`,
-            )}
-          </ul>
-        </div>
+      <section>
+        <h3>Pinned repositories</h3>
+        <ul class="pins">
+          ${pins.length === 0 ? html`<li class="text-muted">None. Pin one from the dashboard.</li>` : null}
+          ${pins.map(
+            (repo) =>
+              html`<li>
+                <span class="min-w-0 font-mono text-xs break-all">${repo}</span>
+                <button type="button" data-part="unpin" ${on('click', () => onUnpin(repo))}>Unpin</button>
+              </li>`,
+          )}
+        </ul>
+        <small>Never swept, not even by hand.</small>
+      </section>
 
-        ${error ? html`<p class="text-warning m-0 text-sm">${error}</p>` : null}
+      ${error ? html`<p class="text-warning m-0 text-sm">${error}</p>` : null}
 
-        <div class="flex flex-wrap justify-end gap-3">
-          <button type="button" class="button" ${on('click', onBack)}>Cancel</button>
-          <button type="submit" class="button" data-variant="primary">Save</button>
-        </div>
-      </form>
-    `,
-  });
+      <footer>
+        <button type="button" class="button" ${on('click', onBack)}>Cancel</button>
+        <button type="submit" class="button" data-variant="primary">Save</button>
+      </footer>
+    </form>
+  `;
 };

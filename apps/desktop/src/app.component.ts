@@ -19,7 +19,8 @@ const views: Views = {
     Dashboard({ overview, now, error, actions, onSettings: openSettings, onRescan: rescan, onReview: review }),
   settings: ({ page, error }) => SettingsForm({ ...page, error, ...settingsActions }),
   scanning: () => JobStatus({ title: 'Scanning', progress, stopLabel: 'Cancel', onStop: stop }),
-  review: ({ review: dryRun }) => SweepReview({ ...dryRun, onCancel: back, onConfirm: sweep }),
+  review: ({ review: dryRun, checkActive }) =>
+    SweepReview({ ...dryRun, checkActive, onCancel: back, onConfirm: sweep }),
   sweeping: () => JobStatus({ title: 'Sweeping', progress, stopLabel: 'Stop after this repository', onStop: stop }),
   restoring: ({ repo }) => RestoreLog({ ...restoreJob, repo, onStop: stop, onDone: back }),
   done: ({ result }) => SweepSummary({ result, onDone: back }),

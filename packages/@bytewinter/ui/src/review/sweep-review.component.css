@@ -1,0 +1,14 @@
+@reference '../theme/theme.css';
+
+.sweep-review {
+  @apply flex h-full w-full flex-col;
+
+  &:has(.tabs [value='stale']:checked) .review-group[data-kind='active'],
+  &:has(.tabs [value='active']:checked) .review-group[data-kind='stale'] {
+    @apply hidden;
+  }
+
+  & .select {
+    @apply text-muted hover:text-ink cursor-pointer border-0 bg-transparent p-0 text-xs font-medium;
+  }
+}

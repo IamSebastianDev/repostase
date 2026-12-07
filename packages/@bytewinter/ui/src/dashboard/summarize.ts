@@ -1,4 +1,4 @@
-import type { Overview, OverviewRepo, Sizes } from './overview.js';
+import type { Overview, OverviewRepo, RepoState, Sizes } from './overview.js';
 
 const sum = (repos: readonly OverviewRepo[], value: (repo: OverviewRepo) => number) =>
   repos.reduce((total, repo) => total + value(repo), 0);
@@ -7,20 +7,27 @@ export const totalOf = ({ git, source, other, regenerable }: Sizes) => git + sou
 
 /** Adds up the figures the dashboard shows over all repositories. */
 export const summarize = ({ repos }: Overview) => {
-  const sizes: Sizes = {
-    git: sum(repos, (repo) => repo.sizes.git),
-    source: sum(repos, (repo) => repo.sizes.source),
-    other: sum(repos, (repo) => repo.sizes.other),
-    regenerable: sum(repos, (repo) => repo.sizes.regenerable),
-  };
-  const stale = repos.filter((repo) => repo.state === 'stale');
+  const outputOf = (state: RepoState) =>
+    sum(
+      repos.filter((repo) => repo.state === state),
+      (repo) => repo.sizes.regenerable,
+    );
+  const total = sum(repos, (repo) => totalOf(repo.sizes));
+  // What a sweep is after: build output of repositories nobody is working on.
+  const sweepable = outputOf('stale');
+  const inUse = outputOf('active');
+  const git = sum(repos, (repo) => repo.sizes.git);
+  const source = sum(repos, (repo) => repo.sizes.source);
 
   return {
-    sizes,
-    total: totalOf(sizes),
-    stale: stale.length,
-    // What a sweep is after: build output of repositories nobody is working on.
-    sweepable: sum(stale, (repo) => repo.sizes.regenerable),
+    total,
+    sweepable,
+    inUse,
+    git,
+    source,
+    // Everything that stays whatever happens, the output of pinned ones included.
+    kept: total - sweepable - inUse - git - source,
+    stale: repos.filter((repo) => repo.state === 'stale' && repo.sizes.regenerable > 0).length,
     files: sum(repos, (repo) => repo.files),
     lines: sum(repos, (repo) => repo.lines),
   };

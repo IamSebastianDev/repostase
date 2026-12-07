@@ -1,7 +1,19 @@
 @reference '../theme/theme.css';
 
 .settings-form {
-  @apply flex flex-col gap-4 text-sm;
+  @apply mx-auto flex w-full max-w-2xl flex-col gap-3 p-6 text-sm;
+
+  & section {
+    @apply bg-sunken border-line flex flex-col gap-3 rounded-xl border p-4;
+  }
+
+  & h3 {
+    @apply text-muted m-0 text-xs font-semibold tracking-wide uppercase;
+  }
+
+  & small {
+    @apply text-muted mt-0.5 block text-xs;
+  }
 
   & .field {
     @apply flex flex-wrap items-center justify-between gap-3;
@@ -20,11 +32,7 @@
     @apply m-0 flex flex-col gap-2 border-0 p-0;
 
     & legend {
-      @apply text-muted mb-2 p-0 text-xs;
-    }
-
-    & label {
-      @apply flex items-center gap-2.5;
+      @apply mb-2 p-0;
     }
   }
 
@@ -33,14 +41,19 @@
   }
 
   & .pins {
-    @apply mt-2 mb-0 flex max-h-40 list-none flex-col gap-1 overflow-auto overscroll-none p-0;
+    @apply m-0 flex max-h-40 list-none flex-col gap-2 overflow-auto overscroll-none p-0;
 
     & li {
       @apply flex items-center justify-between gap-3;
     }
 
     & button {
-      @apply text-muted cursor-pointer border-0 bg-transparent p-0 text-sm;
+      @apply text-muted hover:text-ink cursor-pointer border-0 bg-transparent p-0 text-sm;
     }
+  }
+
+  /* Saving stays in reach however long the form gets. */
+  & footer {
+    @apply bg-canvas sticky bottom-0 -mb-6 flex flex-wrap justify-end gap-3 py-3;
   }
 }

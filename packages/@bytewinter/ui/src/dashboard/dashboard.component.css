@@ -2,26 +2,23 @@
 
 /* The cards sit a level above the darker page. */
 .dashboard {
-  @apply bg-sunken flex min-h-full flex-col gap-5 p-8;
+  @apply bg-sunken flex min-h-full flex-col gap-4 p-6;
 
   & .dashboard-card {
     @apply bg-canvas border-line rounded-xl border;
 
     /* A flush card lets its content reach the edges. */
     &:not([data-flush]) {
-      @apply p-5;
+      @apply p-6;
     }
 
     & h3 {
       @apply m-0 text-sm font-semibold;
     }
+  }
 
-    &[data-accent] {
-      @apply border-accent;
-
-      & .card-value {
-        @apply text-accent;
-      }
-    }
+  &:has(.view-switch [value='insights']:checked) .repo-table,
+  &:not(:has(.view-switch [value='insights']:checked)) .insights {
+    @apply hidden;
   }
 }

@@ -25,10 +25,10 @@ const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[dat
 
 const text = (selector: string) => document.querySelector(selector)!.textContent.replace(/\s+/g, ' ').trim();
 
-test('the sweep button counts only the build output of stale repositories', () => {
+test('what is offered for sweeping counts only the build output of stale repositories', () => {
   show();
 
-  expect(text('[data-part="review"]')).toBe('Review sweep · 3.0 GB');
+  expect(text('[data-part="sweepable"]')).toBe('3.0 GB');
 });
 
 test('every repository is listed with its sizes and where it stands', () => {
@@ -40,7 +40,7 @@ test('every repository is listed with its sizes and where it stands', () => {
   expect(text('[data-repo="/code/ember"]')).toContain('Swept');
 });
 
-test('a stale repository can be swept and a swept one restored, an active one neither', async () => {
+test('a stale repository can be swept and a swept one restored', async () => {
   const { swept, restored } = show();
 
   button('/code/atlas')!.click();
@@ -48,7 +48,29 @@ test('a stale repository can be swept and a swept one restored, an active one ne
 
   expect(await swept).toBe('/code/atlas');
   expect(await restored).toBe('/code/ember');
-  expect(button('/code/current')).toBeNull();
+});
+
+test('an active repository can be swept by hand', async () => {
+  const { swept } = show();
+
+  button('/code/current')!.click();
+
+  expect(await swept).toBe('/code/current');
+});
+
+const visible = () => [...document.querySelectorAll<HTMLElement>('tr[data-repo]')].filter((row) => row.offsetParent);
+
+test('the list can be narrowed by state and by name', async () => {
+  show();
+  const search = document.querySelector<HTMLInputElement>('[type="search"]')!;
+
+  document.querySelector<HTMLInputElement>('[name="repo-filter"][value="stale"]')!.click();
+  await expect.poll(() => visible().map((row) => row.dataset['repo'])).toEqual(['/code/atlas']);
+  document.querySelector<HTMLInputElement>('[name="repo-filter"][value="all"]')!.click();
+  search.value = 'EMB';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+
+  await expect.poll(() => visible().map((row) => row.dataset['repo'])).toEqual(['/code/ember']);
 });
 
 test('the sweeps so far are added up and marked in the history', () => {

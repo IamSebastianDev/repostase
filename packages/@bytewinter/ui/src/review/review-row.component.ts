@@ -1,33 +1,47 @@
-import { html, on } from '@grainular/nord';
+import { html } from '@grainular/nord';
+import { checkedWhen } from '../shared/checked-when.directive.js';
 import { formatAge } from '../shared/format-age.js';
 import { formatBytes } from '../shared/format-bytes.js';
-import { splitPath } from '../shared/split-path.js';
+import { locate } from '../shared/locate.js';
 import { groupFolders } from './group-folders.js';
 import type { PlannedRepo } from './sweep-plan.js';
 import './review-row.component.css';
 
+// As many kinds of folder as read at a glance; the rest are counted.
+const named = 2;
+
+const describeFolders = (repo: PlannedRepo) => {
+  const groups = groupFolders(repo.artifacts);
+  const listed = groups.slice(0, named).map(({ name, count }) => (count > 1 ? `${name} ×${count}` : name));
+  const more = groups.length - listed.length;
+
+  return [...listed, ...(more > 0 ? [`+${more} more`] : [])].join(', ');
+};
+
 type ReviewRowProps = {
   readonly repo: PlannedRepo;
+  readonly roots: readonly string[];
   readonly now: number;
-  readonly onToggle: (chosen: boolean) => void;
+  /** Whether it starts out checked. */
+  readonly checked: boolean;
 };
 
 /** One repository of the review: whether to sweep it, and exactly what would go. */
-export const ReviewRow = ({ repo, now, onToggle }: ReviewRowProps) => {
-  const { folder, name } = splitPath(repo.path);
-  const toggle = on('change', ({ target }) => onToggle((target as HTMLInputElement).checked));
+export const ReviewRow = ({ repo, roots, now, checked }: ReviewRowProps) => {
+  const { folder, name } = locate(repo.path, roots);
   const uncommitted = repo.keptUncommittedFiles;
+  const facts = [folder, formatAge(repo.lastActivity, now)].filter(Boolean).join(' · ');
 
   // A monorepo can hold dozens of folders, so the row sums them up by name. Every
   // single path stays one click away, in a native `details`.
   return html`
     <div class="review-row">
       <label class="repo">
-        <input type="checkbox" checked data-repo="${repo.path}" ${toggle} />
+        <input type="checkbox" data-repo="${repo.path}" ${checkedWhen(checked)} />
         <span class="min-w-0">
           <span class="block truncate text-sm font-medium">${name}</span>
-          <span class="text-muted block font-mono text-xs">
-            ${folder} · ${formatAge(repo.lastActivity, now)}
+          <span class="text-muted block text-xs">
+            ${facts}
             ${
               uncommitted > 0
                 ? html`<span class="text-warning">
@@ -39,14 +53,7 @@ export const ReviewRow = ({ repo, now, onToggle }: ReviewRowProps) => {
         </span>
       </label>
       <details>
-        <summary>
-          ${groupFolders(repo.artifacts).map(
-            (group) =>
-              html`<span class="chip">
-                ${group.name}/ ${group.count > 1 ? `×${group.count} ` : ''}${formatBytes(group.bytes)}
-              </span>`,
-          )}
-        </summary>
+        <summary>${describeFolders(repo)}</summary>
         <ul>
           ${repo.artifacts.map((artifact) => html`<li>${artifact.path}/ ${formatBytes(artifact.bytes)}</li>`)}
         </ul>

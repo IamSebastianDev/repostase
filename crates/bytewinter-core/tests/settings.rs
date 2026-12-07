@@ -75,7 +75,8 @@ fn the_chosen_threshold_decides_what_is_stale() {
 
     save_settings(&store, &Settings { stale_after_days: 100_000, ..Settings::default() }).expect("save");
 
-    assert_eq!(planned_and_skipped(&root, &database), (0, vec![SkipReason::Active]));
+    // Nothing is stale any more, and nothing is skipped: the repository is active.
+    assert_eq!(planned_and_skipped(&root, &database), (0, vec![]));
 }
 
 #[test]

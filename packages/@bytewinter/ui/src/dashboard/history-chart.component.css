@@ -1,7 +1,7 @@
 @reference '../theme/theme.css';
 
 .history-chart {
-  @apply flex min-w-0 grow-2 basis-lg flex-col gap-3;
+  @apply flex min-h-80 min-w-0 grow-2 basis-lg flex-col gap-3;
 
   & .plot {
     @apply grid min-h-56 flex-1 grid-cols-[auto_1fr] grid-rows-[1fr_auto] gap-x-3 gap-y-2;

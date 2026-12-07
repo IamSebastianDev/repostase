@@ -26,6 +26,7 @@ Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
 - **Regenerable artifact:** a directory that (a) matches the allowlist, (b) sits next to its marker file, (c) is git-ignored and untracked. See §5.
 - **States:** `Active`, `Stale`, `Pinned`, `Swept`.
   - Pinned repos are never touched.
+  - Active repos are never swept automatically. The user can pick them in the review.
   - Swept means the artifacts were removed by the app and a rebuild is possible.
 
 ## 4. Scanner
@@ -60,7 +61,7 @@ The list is user-extendable. Opt-in only (off by default): `dist/`, `build/` wit
 1. Only delete a path that `git check-ignore` confirms is ignored **and** contains no tracked files (`git ls-files` empty under it).
 2. Only delete directories on the allowlist, next to their marker.
 3. Never follow symlinks. Never resolve outside the repo root. Never delete a repo root, its `.git`, or the scan root. A repository cloned inside an artifact directory goes with it only if it holds no local-only work (uncommitted or untracked files, a stash, unpushed commits). Otherwise, or if git cannot tell, the directory is kept and the plan says why.
-4. Skip a repo if it is pinned, is more recent than the threshold, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running).
+4. Skip a repo if it is pinned, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running). A repo more recent than the threshold is never swept unattended: only when the user picks it in the review.
 5. Dirty repos may be swept (only ignored artifacts are removed), but uncommitted files are shown as "kept" in the review screen.
 6. Dry-run is the default mode; every real sweep is preceded by a computed plan, and every sweep is logged (repo, path, bytes, time).
 7. Deletion is permanent (`remove_dir_all`), not Trash, because the content is regenerable and the point is to free space. Revisit if this proves too scary (see §10).
@@ -87,12 +88,10 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 
 1. **Tray popover (380×640):** reclaimable total, Sweep now / Review, next run, totals (repos, on disk, reclaimed), largest reclaimable repos, Open dashboard, Pause.
 2. **Dashboard:**
-   - KPI cards: repos, total size, reclaimable, files, lines of code.
-   - Disk usage over time (weekly snapshots, sweeps annotated).
-   - Where the space goes: source, `.git`, other ignored (kept), regenerable.
-   - Language breakdown by LOC.
-   - Repo table: last activity, size breakdown, reclaimable, files, LOC, state, Sweep/Restore.
-3. **Sweep review (dry run):** per-repo checklist with exactly which folders go and how large they are; uncommitted files marked as kept; pinned/active repos listed as skipped; confirm button shows the total.
+   - Header figure: what is ready to sweep, with one bar of all disk space (stale build output, active build output, other ignored, `.git`, source).
+   - Repositories (default view): name, state, languages, lines, last activity, build output, size, Sweep/Restore and Pin; filter by state and search by name.
+   - Insights: repository, file, line and language totals, disk usage over time (sweeps annotated), language breakdown by LOC.
+3. **Sweep review (dry run):** stale repos (checked) and active repos (unchecked) in two tabs, with exactly which folders go and how large they are; uncommitted files marked as kept; pinned and building repos listed as skipped; confirm button shows the total.
 4. **Not yet designed:** settings (scan roots, threshold, schedule, allowlist, pins) and a per-repo detail view.
 
 ## 9. Architecture

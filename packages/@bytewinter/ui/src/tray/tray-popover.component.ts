@@ -2,7 +2,7 @@ import { html, on } from '@grainular/nord';
 import type { Overview, OverviewRepo } from '../dashboard/overview.js';
 import { summarize } from '../dashboard/summarize.js';
 import { formatBytes } from '../shared/format-bytes.js';
-import { splitPath } from '../shared/split-path.js';
+import { locate } from '../shared/locate.js';
 import { scheduleLine, type Schedule } from './schedule-line.js';
 import { SweepNowButton } from './sweep-now-button.component.js';
 import './tray-popover.component.css';
@@ -26,13 +26,13 @@ type TrayPopoverProps = {
 // As many as fit without scrolling.
 const shown = 4;
 
-const Largest = (repo: OverviewRepo, now: number) => {
+const Largest = (repo: OverviewRepo, roots: readonly string[], now: number) => {
   const days = Math.floor(Math.max(now - (repo.lastActivity ?? now), 0) / (24 * 60 * 60));
 
   return html`
     <li class="largest">
       <span class="min-w-0">
-        <span class="block truncate text-sm font-medium">${splitPath(repo.path).name}</span>
+        <span class="block truncate text-sm font-medium">${locate(repo.path, roots).name}</span>
         <span class="text-muted block truncate text-xs">${days} days · ${repo.ecosystems.join(', ')}</span>
       </span>
       <span class="text-accent shrink-0 font-mono text-sm">${formatBytes(repo.sizes.regenerable)}</span>
@@ -58,6 +58,13 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
       <div class="text-muted mt-1.5 text-sm">
         across ${summary.stale} stale ${summary.stale === 1 ? 'repository' : 'repositories'}
       </div>
+      ${
+        summary.inUse > 0
+          ? html`<div class="text-muted text-xs" data-part="in-use">
+              ${formatBytes(summary.inUse)} more in active ones, yours to pick in Review
+            </div>`
+          : null
+      }
       <div class="mt-4 flex gap-2.5">
         ${SweepNowButton({ amount, disabled: busy || candidates.length === 0, onConfirm: onSweepNow })}
         <button type="button" class="button flex-1" data-part="review" disabled="${busy}" ${on('click', onReview)}>
@@ -80,7 +87,7 @@ const Figures = (props: TrayPopoverProps & { readonly overview: Overview }) => {
     <div class="px-5 pt-3.5">
       <div class="text-muted text-xs">Largest reclaimable</div>
       <ul class="m-0 list-none p-0">
-        ${candidates.slice(0, shown).map((repo) => Largest(repo, now))}
+        ${candidates.slice(0, shown).map((repo) => Largest(repo, overview.roots, now))}
       </ul>
     </div>
   `;

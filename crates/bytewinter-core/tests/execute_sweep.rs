@@ -89,6 +89,43 @@ fn leaves_a_repository_that_became_active_after_the_review() {
     assert!(outcome.refused[0].reason.contains("active"), "{}", outcome.refused[0].reason);
 }
 
+/// A project worked on yesterday.
+fn active_project() -> (TempDir, PathBuf, PathBuf, Store) {
+    let (sandbox, root, repo, store) = stale_project();
+    set_mtime(&repo.join("src/main.rs"), NOW - DAY);
+
+    (sandbox, root, repo, store)
+}
+
+#[test]
+fn an_active_repository_is_swept_only_when_picked() {
+    let (_sandbox, root, repo, store) = active_project();
+    let mut plan = review(&root);
+
+    let unpicked = sweep(&store, std::slice::from_ref(&root), &plan);
+    let survived = repo.join("target").exists();
+    plan.pick(std::slice::from_ref(&repo));
+    let picked = sweep(&store, &[root], &plan);
+
+    assert!(unpicked.removed.is_empty() && survived);
+    assert_eq!(picked.removed.len(), 1);
+    assert!(!repo.join("target").exists());
+    assert!(repo.join("src/main.rs").exists());
+}
+
+#[test]
+fn picking_does_not_override_a_running_build() {
+    let (_sandbox, root, repo, store) = active_project();
+    let mut plan = review(&root);
+    plan.pick(std::slice::from_ref(&repo));
+    set_mtime(&repo.join("target/debug/demo"), NOW - 60);
+
+    let outcome = sweep(&store, &[root], &plan);
+
+    assert!(repo.join("target").exists());
+    assert!(outcome.removed.is_empty());
+}
+
 #[test]
 fn removes_only_what_was_reviewed() {
     let (_sandbox, root, repo, store) = stale_project();

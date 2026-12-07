@@ -23,7 +23,7 @@ fn sweep(app: &AppHandle, session: &Session, selected: &[PathBuf]) -> Result<Swe
     let mut reviewed = session.reviewed.lock().map_err(|_| anyhow!("the previous job crashed"))?;
     let mut prepared = reviewed.take().context("review the sweep first")?;
     drop(reviewed);
-    prepared.plan.items.retain(|item| selected.contains(&item.path));
+    prepared.plan.pick(selected);
 
     let outcome = perform_sweep(app, session, &prepared)?;
     notify_if_away(app, &format!("Freed {}", format_bytes(outcome.freed_bytes())));

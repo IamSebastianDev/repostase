@@ -9,9 +9,9 @@ const work: Record<KeptFolder['artifact']['work'], string> = {
   unreadable: 'an unreadable repository',
 };
 
-const reasons: readonly SkippedRepo['reason'][] = ['pinned', 'active', 'building'];
+const reasons: readonly SkippedRepo['reason'][] = ['pinned', 'building'];
 
-/** Counts the skipped repositories per reason, such as "2 pinned, 5 active". */
+/** Counts the skipped repositories per reason, such as "2 pinned, 1 building". */
 const summarize = (skipped: readonly SkippedRepo[]) =>
   reasons
     .map((reason) => [skipped.filter((repo) => repo.reason === reason).length, reason] as const)

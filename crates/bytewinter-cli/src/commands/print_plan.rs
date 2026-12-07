@@ -13,6 +13,7 @@ pub fn print_plan(plan: &Plan, now: i64) {
     }
 
     print_kept(&plan.kept);
+    print_active(&plan.active);
     print_skipped(plan);
 }
 
@@ -55,10 +56,21 @@ fn describe(work: LocalWork) -> &'static str {
     }
 }
 
+/// Prints how much sits in repositories that are only swept when picked.
+fn print_active(active: &[PlanItem]) {
+    if active.is_empty() {
+        return;
+    }
+
+    let bytes = active.iter().map(|item| item.bytes).sum();
+
+    println!("\nActive, left alone: {} in {} repositories", format_bytes(bytes), active.len());
+}
+
 /// Prints how many repositories were skipped, per reason.
 fn print_skipped(plan: &Plan) {
     // Naming each skipped repository would drown the list that matters.
-    let reasons = [(SkipReason::Pinned, "pinned"), (SkipReason::Active, "active"), (SkipReason::Building, "building")];
+    let reasons = [(SkipReason::Pinned, "pinned"), (SkipReason::Building, "building")];
 
     for (reason, label) in reasons {
         let count = plan.skipped.iter().filter(|skipped| skipped.reason == reason).count();

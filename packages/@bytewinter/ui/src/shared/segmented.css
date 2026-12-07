@@ -1,0 +1,27 @@
+@reference '../theme/theme.css';
+
+/* A row of radio buttons that reads as one switch. The inputs stay in the page,
+   out of sight, so the keyboard works as it does for any radio group. */
+.segmented {
+  @apply bg-sunken border-line flex flex-wrap gap-1 rounded-lg border p-1;
+
+  & label {
+    @apply text-muted flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium;
+
+    &:has(input:checked) {
+      @apply bg-raised text-ink;
+    }
+
+    &:has(input:focus-visible) {
+      @apply outline-accent outline-2;
+    }
+  }
+
+  & input {
+    @apply sr-only;
+  }
+
+  & .count {
+    @apply font-mono text-xs opacity-70;
+  }
+}

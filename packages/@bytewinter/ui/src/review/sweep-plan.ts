@@ -15,12 +15,14 @@ export type PlannedRepo = {
   readonly artifacts: readonly PlannedFolder[];
   readonly bytes: number;
   readonly keptUncommittedFiles: number;
+  /** Recently worked on, so only swept when picked. */
+  readonly active: boolean;
 };
 
 /** A repository the sweep leaves alone. */
 export type SkippedRepo = {
   readonly path: string;
-  readonly reason: 'pinned' | 'active' | 'building';
+  readonly reason: 'pinned' | 'building';
   readonly bytes: number;
 };
 
@@ -37,7 +39,9 @@ export type KeptFolder = {
 
 /** What a sweep would do right now. */
 export type SweepPlan = {
+  /** The stale repositories. */
   readonly items: readonly PlannedRepo[];
+  readonly active: readonly PlannedRepo[];
   readonly skipped: readonly SkippedRepo[];
   readonly kept: readonly KeptFolder[];
 };

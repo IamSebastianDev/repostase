@@ -7,6 +7,7 @@ import { restoreJob } from './restore.js';
 /** A dry run as the shell hands it over. */
 type Review = {
   readonly plan: SweepPlan;
+  readonly roots: readonly string[];
   readonly now: number;
   readonly failures: number;
 };
@@ -25,7 +26,7 @@ export type View =
   | { readonly name: 'dashboard'; readonly overview: Overview; readonly now: number; readonly error: string | null }
   | { readonly name: 'settings'; readonly page: SettingsPage; readonly error: string | null }
   | { readonly name: 'scanning' }
-  | { readonly name: 'review'; readonly review: Review }
+  | { readonly name: 'review'; readonly review: Review; readonly checkActive: boolean }
   | { readonly name: 'sweeping' }
   | { readonly name: 'restoring'; readonly repo: string }
   | { readonly name: 'done'; readonly result: SweepResult };
@@ -59,8 +60,10 @@ const planSweep = (only: string | null = null) => {
   return invoke<Review>('plan_sweep', { only });
 };
 
+// Naming one repository is picking it, so its review starts checked even if it is
+// active. A review of everything leaves the active ones to be picked.
 const review = (only: string | null = null) =>
-  orHome(async () => view.set({ name: 'review', review: await planSweep(only) }))();
+  orHome(async () => view.set({ name: 'review', review: await planSweep(only), checkActive: only !== null }))();
 
 const rescan = orHome(async () => {
   await planSweep();

@@ -14,6 +14,7 @@ export const plan: SweepPlan = {
       ],
       bytes: 3_500_000_000,
       keptUncommittedFiles: 2,
+      active: false,
     },
     {
       path: '/code/beacon',
@@ -21,10 +22,21 @@ export const plan: SweepPlan = {
       artifacts: [{ path: 'dist', ecosystem: 'node', bytes: 200_000_000 }],
       bytes: 200_000_000,
       keptUncommittedFiles: 0,
+      active: false,
+    },
+  ],
+  active: [
+    {
+      path: '/code/current',
+      lastActivity: now - day,
+      artifacts: [{ path: 'target', ecosystem: 'rust', bytes: 800_000_000 }],
+      bytes: 800_000_000,
+      keptUncommittedFiles: 0,
+      active: true,
     },
   ],
   skipped: [
-    { path: '/code/current', reason: 'active', bytes: 1_000 },
+    { path: '/code/compiling', reason: 'building', bytes: 1_000 },
     { path: '/code/favourite', reason: 'pinned', bytes: 1_000 },
   ],
   kept: [

@@ -131,9 +131,14 @@ fn confirm_targets(item: &PlanItem, request: &SweepRequest) -> Result<Vec<Artifa
     if let Some(skipped) = current.skipped.first() {
         bail!("{} since the review", describe(skipped.reason));
     }
-    let Some(current_item) = current.items.into_iter().next() else {
+    let Some(current_item) = current.items.into_iter().chain(current.active).next() else {
         bail!("nothing left to remove");
     };
+    // Picking an active repository is a decision. One that was stale when picked and
+    // has been worked on since was never decided about.
+    if current_item.active && !item.active {
+        bail!("became active since the review");
+    }
 
     // Only what the user saw is removed. Output that appeared after the review
     // waits for the next plan.
@@ -146,7 +151,6 @@ fn confirm_targets(item: &PlanItem, request: &SweepRequest) -> Result<Vec<Artifa
 fn describe(reason: SkipReason) -> &'static str {
     match reason {
         SkipReason::Pinned => "pinned",
-        SkipReason::Active => "became active",
         SkipReason::Building => "started building",
     }
 }

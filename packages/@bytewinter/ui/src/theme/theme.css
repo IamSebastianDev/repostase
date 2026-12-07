@@ -35,8 +35,12 @@
   --color-accent-ink: #0b1a14;
   --color-warning: #f2b84b;
 
-  /* Tracked source in the size breakdown. */
+  /* The parts of the storage bar. Build output in use is a quieter accent: it can
+     be reclaimed, but is not offered. */
+  --color-accent-dim: #2f7d64;
   --color-source: #7aa2f7;
+  --color-history: #a893e0;
+  --color-kept: #5b6672;
 
   /* The surfaces behind repository states. */
   --color-stale-surface: #3a2e12;
