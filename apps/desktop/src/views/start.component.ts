@@ -22,7 +22,7 @@ export const Start = ({ root, error, onChoose, onScan }: StartProps) =>
       <div class="flex flex-wrap justify-end gap-3">
         <button type="button" class="button" ${on('click', onChoose)}>Choose folder…</button>
         <button type="button" class="button" data-variant="primary" disabled="${!root}" ${on('click', onScan)}>
-          Scan and review
+          Scan
         </button>
       </div>
     `,

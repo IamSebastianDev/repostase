@@ -1,3 +1,5 @@
+export { Dashboard } from './dashboard/dashboard.component.js';
+export type { Language, Overview, OverviewRepo, RepoState, Sizes } from './dashboard/overview.js';
 export type { JobProgress } from './job/job-progress.js';
 export { JobStatus } from './job/job-status.component.js';
 export type { SweepResult } from './result/sweep-result.js';

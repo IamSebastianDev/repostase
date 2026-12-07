@@ -1,0 +1,36 @@
+// These mirror what the core serializes. Times are unix seconds, sizes are bytes.
+
+/** Where a repository's disk usage goes. */
+export type Sizes = {
+  readonly git: number;
+  readonly source: number;
+  readonly other: number;
+  readonly regenerable: number;
+};
+
+export type RepoState = 'active' | 'stale' | 'pinned' | 'swept';
+
+export type OverviewRepo = {
+  readonly path: string;
+  readonly lastActivity: number | null;
+  readonly sizes: Sizes;
+  readonly files: number;
+  readonly lines: number;
+  readonly state: RepoState;
+};
+
+export type Language = {
+  readonly name: string;
+  readonly lines: number;
+};
+
+/** The chosen folders as they were last scanned. */
+export type Overview = {
+  readonly roots: readonly string[];
+  readonly scannedAt: number;
+  readonly staleAfterDays: number;
+  /** Most build output first. */
+  readonly repos: readonly OverviewRepo[];
+  /** Most lines first. */
+  readonly languages: readonly Language[];
+};

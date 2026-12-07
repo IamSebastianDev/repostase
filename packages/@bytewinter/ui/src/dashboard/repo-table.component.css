@@ -1,0 +1,41 @@
+@reference '../theme/theme.css';
+
+.repo-table {
+  @apply overflow-hidden;
+
+  & table {
+    @apply w-full border-collapse text-sm whitespace-nowrap;
+  }
+
+  & th {
+    @apply border-line text-muted border-b px-4 py-2.5 text-left text-xs font-medium;
+  }
+
+  & td {
+    @apply border-raised border-b px-4 py-3;
+  }
+
+  & .reclaimable {
+    @apply text-accent;
+
+    &[data-empty] {
+      @apply text-muted;
+    }
+  }
+
+  & .state {
+    @apply bg-raised rounded-full px-2.5 py-1 text-xs;
+
+    &[data-state='stale'] {
+      @apply bg-stale-surface text-warning;
+    }
+
+    &[data-state='pinned'] {
+      @apply bg-pinned-surface text-pinned;
+    }
+
+    &[data-state='swept'] {
+      @apply bg-swept-surface text-accent;
+    }
+  }
+}

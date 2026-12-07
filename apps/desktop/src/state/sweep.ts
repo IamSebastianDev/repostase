@@ -1,4 +1,4 @@
-import type { JobProgress, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, SweepPlan, SweepResult } from '@bytewinter/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -13,6 +13,7 @@ type Review = {
 /** Where the app is on the way from a folder to a finished sweep. */
 export type View =
   | { readonly name: 'start'; readonly root: string | null; readonly error: string | null }
+  | { readonly name: 'dashboard'; readonly overview: Overview; readonly now: number; readonly error: string | null }
   | { readonly name: 'scanning' }
   | { readonly name: 'review'; readonly review: Review }
   | { readonly name: 'sweeping' }
@@ -24,25 +25,38 @@ const progress = grain<JobProgress | null>(null);
 // One listener for as long as the app runs; only one job runs at a time.
 void listen<JobProgress>('progress', ({ payload }) => progress.set(payload));
 
-const showStart = async (error: string | null = null) => {
+// Home is the dashboard, or the start view as long as the chosen folder has never
+// been scanned.
+const showHome = async (error: string | null = null) => {
+  const overview = await invoke<Overview | null>('overview');
+  if (overview) return view.set({ name: 'dashboard', overview, now: Math.floor(Date.now() / 1000), error });
+
   const [root = null] = await invoke<string[]>('roots');
   view.set({ name: 'start', root, error });
 };
 
-// Every failure lands on the start view with its message, from where the user can
-// simply try again.
-const orStart = (job: () => Promise<void>) => () => job().catch((error: unknown) => showStart(String(error)));
+// Every failure leads home with its message, from where the user can simply try
+// again.
+const orHome = (job: () => Promise<void>) => () => job().catch((error: unknown) => showHome(String(error)));
 
-const scan = orStart(async () => {
+// Scanning and planning are one command, so a plan is always based on what is on
+// disk right now.
+const planSweep = () => {
   progress.set(null);
   view.set({ name: 'scanning' });
 
-  const review = await invoke<Review>('plan_sweep');
-  view.set({ name: 'review', review });
+  return invoke<Review>('plan_sweep');
+};
+
+const review = orHome(async () => view.set({ name: 'review', review: await planSweep() }));
+
+const rescan = orHome(async () => {
+  await planSweep();
+  await showHome();
 });
 
 const sweep = (selected: string[]) =>
-  orStart(async () => {
+  orHome(async () => {
     progress.set(null);
     view.set({ name: 'sweeping' });
 
@@ -50,20 +64,23 @@ const sweep = (selected: string[]) =>
     view.set({ name: 'done', result });
   })();
 
-const chooseFolder = orStart(async () => {
+const chooseFolder = orHome(async () => {
   await invoke('choose_root');
-  await showStart();
+  await showHome();
 });
 
-void orStart(showStart)();
+const back = orHome(showHome);
+
+void back();
 
 /** The sweep flow: what is on screen and what can be done from there. */
 export const sweepFlow = {
   view: readonly(view),
   progress,
   chooseFolder: () => void chooseFolder(),
-  scan: () => void scan(),
+  review: () => void review(),
+  rescan: () => void rescan(),
   sweep: (selected: string[]) => void sweep(selected),
   stop: () => void invoke('cancel_job'),
-  back: () => void orStart(showStart)(),
+  back: () => void back(),
 };

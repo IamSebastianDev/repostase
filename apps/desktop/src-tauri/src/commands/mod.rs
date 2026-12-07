@@ -5,6 +5,7 @@ mod cancel_job;
 mod choose_root;
 mod describe_error;
 mod emit_progress;
+mod overview;
 mod plan_sweep;
 mod roots;
 mod run_sweep;
@@ -14,6 +15,7 @@ mod session;
 // next to its function, hence the `*`.
 pub use cancel_job::*;
 pub use choose_root::*;
+pub use overview::*;
 pub use plan_sweep::*;
 pub use roots::*;
 pub use run_sweep::*;

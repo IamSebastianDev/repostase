@@ -1,0 +1,27 @@
+@reference '../theme/theme.css';
+
+/* The cards sit a level above the darker page. */
+.dashboard {
+  @apply bg-sunken flex min-h-full flex-col gap-5 p-8;
+
+  & .dashboard-card {
+    @apply bg-canvas border-line rounded-xl border;
+
+    /* A flush card lets its content reach the edges. */
+    &:not([data-flush]) {
+      @apply p-5;
+    }
+
+    & h3 {
+      @apply m-0 text-sm font-semibold;
+    }
+
+    &[data-accent] {
+      @apply border-accent;
+
+      & .card-value {
+        @apply text-accent;
+      }
+    }
+  }
+}

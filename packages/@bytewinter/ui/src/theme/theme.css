@@ -35,6 +35,15 @@
   --color-accent-ink: #0b1a14;
   --color-warning: #f2b84b;
 
+  /* Tracked source in the size breakdown. */
+  --color-source: #7aa2f7;
+
+  /* The surfaces behind repository states. */
+  --color-stale-surface: #3a2e12;
+  --color-pinned: #8fb2ff;
+  --color-pinned-surface: #1f2a3f;
+  --color-swept-surface: #123428;
+
   /* The window buttons keep the colours people know from macOS. */
   --color-close: oklch(68% 0.163 27.5);
   --color-close-edge: oklch(60% 0.163 27.5);

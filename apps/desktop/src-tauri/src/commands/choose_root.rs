@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
+use bytewinter_core::scanner::resolve_paths;
 use bytewinter_core::store::{default_store_path, open_store, save_roots};
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
@@ -21,5 +22,8 @@ pub fn choose_root(app: AppHandle) -> Result<(), String> {
 }
 
 fn save(root: PathBuf) -> Result<()> {
-    save_roots(&open_store(&default_store_path()?)?, &[root])
+    // Saved the way a scan records it, so the two can be matched up later.
+    let roots = resolve_paths(&[root])?;
+
+    save_roots(&open_store(&default_store_path()?)?, &roots)
 }

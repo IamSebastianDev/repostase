@@ -4,6 +4,7 @@ use std::sync::atomic::Ordering;
 use anyhow::{Context, Result, anyhow};
 use bytewinter_core::clock::unix_now;
 use bytewinter_core::job::Job;
+use bytewinter_core::overview::refresh_overview;
 use bytewinter_core::store::{default_store_path, open_store};
 use bytewinter_core::sweep::{SweepOutcome, SweepRequest, execute_sweep};
 use tauri::{AppHandle, State};
@@ -27,11 +28,18 @@ fn sweep(app: &AppHandle, session: &Session, selected: &[PathBuf]) -> Result<Swe
     drop(reviewed);
     prepared.plan.items.retain(|item| selected.contains(&item.path));
 
-    let store = open_store(&default_store_path()?)?;
+    let mut store = open_store(&default_store_path()?)?;
     let on_progress = emit_progress(app);
     let job = Job { cancel: &session.cancel, on_progress: &on_progress };
     let (roots, plan, config) = (&prepared.roots, &prepared.plan, &prepared.config);
     let request = SweepRequest { roots, plan, config, now: unix_now(), job: &job };
 
-    execute_sweep(&store, &request)
+    let outcome = execute_sweep(&store, &request)?;
+
+    // Bring the dashboard up to date with what is gone now.
+    let mut changed: Vec<PathBuf> = outcome.removed.iter().map(|entry| entry.repo.clone()).collect();
+    changed.dedup();
+    refresh_overview(&mut store, &prepared.roots, &changed, unix_now())?;
+
+    Ok(outcome)
 }

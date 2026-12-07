@@ -1,6 +1,7 @@
 import { html, on } from '@grainular/nord';
 import { formatAge } from '../shared/format-age.js';
 import { formatBytes } from '../shared/format-bytes.js';
+import { splitPath } from '../shared/split-path.js';
 import { groupFolders } from './group-folders.js';
 import type { PlannedRepo } from './sweep-plan.js';
 import './review-row.component.css';
@@ -13,8 +14,7 @@ type ReviewRowProps = {
 
 /** One repository of the review: whether to sweep it, and exactly what would go. */
 export const ReviewRow = ({ repo, now, onToggle }: ReviewRowProps) => {
-  const cut = repo.path.lastIndexOf('/');
-  const [folder, name] = [repo.path.slice(0, cut), repo.path.slice(cut + 1)];
+  const { folder, name } = splitPath(repo.path);
   const toggle = on('change', ({ target }) => onToggle((target as HTMLInputElement).checked));
   const uncommitted = repo.keptUncommittedFiles;
 
