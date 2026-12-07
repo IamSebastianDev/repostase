@@ -8,7 +8,7 @@ type AccessNoticeProps = {
 
 /** Says which folders were left out for lack of permission, and where to grant it. */
 export const AccessNotice = ({ folders, onGrant }: AccessNoticeProps) => html`
-  <div class="card flex flex-wrap items-start gap-3" data-part="access">
+  <div class="flex flex-wrap items-start gap-3" data-part="access">
     <details class="min-w-0 flex-1 text-sm">
       <summary>${folders.length} ${folders.length === 1 ? 'folder' : 'folders'} could not be read</summary>
       <p class="text-muted mt-2 mb-1">

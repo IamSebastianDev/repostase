@@ -1,0 +1,146 @@
+@reference '../theme/theme.css';
+
+.radial-chart {
+  @apply flex min-w-0 flex-col gap-3;
+
+  & [data-slot='1'] {
+    --slot: var(--color-series-1);
+  }
+
+  & [data-slot='2'] {
+    --slot: var(--color-series-2);
+  }
+
+  & [data-slot='3'] {
+    --slot: var(--color-series-3);
+  }
+
+  & [data-slot='4'] {
+    --slot: var(--color-series-4);
+  }
+
+  & [data-slot='5'] {
+    --slot: var(--color-series-5);
+  }
+
+  & [data-slot='other'] {
+    --slot: var(--color-kept);
+  }
+
+  & h3 {
+    @apply text-muted m-0 text-xs font-medium tracking-wide uppercase;
+  }
+
+  /* The legend moves under the ring when there is no room beside it. */
+  & .body {
+    @apply flex flex-wrap items-center justify-center gap-5;
+  }
+
+  & .dial {
+    @apply relative grid size-40 shrink-0 place-items-center;
+
+    & svg {
+      @apply absolute inset-0 size-full -rotate-90;
+    }
+  }
+
+  & circle {
+    @apply fill-none transition-opacity;
+    stroke: var(--slot);
+    stroke-width: 9;
+  }
+
+  /* All figures share the middle, and only the total shows by default. */
+  & .figure {
+    @apply invisible col-start-1 row-start-1 flex max-w-28 flex-col items-center text-center;
+
+    & strong {
+      @apply text-xl font-semibold;
+    }
+
+    & small {
+      @apply text-muted w-full truncate text-xs;
+    }
+
+    &[data-for='total'] {
+      @apply visible;
+    }
+  }
+
+  &:has([data-slot]:hover) {
+    & circle:not(:hover) {
+      @apply opacity-35;
+    }
+
+    & .figure[data-for='total'] {
+      @apply invisible;
+    }
+  }
+
+  &:has([data-slot='1']:hover) .figure[data-for='1'],
+  &:has([data-slot='2']:hover) .figure[data-for='2'],
+  &:has([data-slot='3']:hover) .figure[data-for='3'],
+  &:has([data-slot='4']:hover) .figure[data-for='4'],
+  &:has([data-slot='5']:hover) .figure[data-for='5'],
+  &:has([data-slot='other']:hover) .figure[data-for='other'] {
+    @apply visible;
+  }
+
+  & ul {
+    @apply m-0 min-w-36 flex-1 list-none p-0 text-sm;
+  }
+
+  & li,
+  & li button {
+    @apply flex w-full items-center gap-2;
+  }
+
+  & li {
+    @apply h-7 rounded-md px-2;
+
+    &:hover {
+      @apply bg-raised;
+    }
+  }
+
+  & li button {
+    @apply text-ink border-0 bg-transparent p-0 text-left text-sm;
+  }
+
+  & .swatch {
+    @apply size-2 shrink-0 rounded-full;
+    background: var(--slot);
+  }
+
+  & .name {
+    @apply min-w-0 flex-1 truncate;
+  }
+
+  & .value {
+    @apply text-muted tabular-nums;
+  }
+
+  &:has(li[data-slot='1']:hover) circle[data-slot='1'] {
+    @apply opacity-100;
+  }
+
+  &:has(li[data-slot='2']:hover) circle[data-slot='2'] {
+    @apply opacity-100;
+  }
+
+  &:has(li[data-slot='3']:hover) circle[data-slot='3'] {
+    @apply opacity-100;
+  }
+
+  &:has(li[data-slot='4']:hover) circle[data-slot='4'] {
+    @apply opacity-100;
+  }
+
+  &:has(li[data-slot='5']:hover) circle[data-slot='5'] {
+    @apply opacity-100;
+  }
+
+  &:has(li[data-slot='other']:hover) circle[data-slot='other'] {
+    @apply opacity-100;
+  }
+}

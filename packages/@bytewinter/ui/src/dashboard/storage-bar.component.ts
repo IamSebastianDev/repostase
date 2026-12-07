@@ -6,11 +6,11 @@ type Summary = ReturnType<typeof summarize>;
 type Part = { readonly key: 'sweepable' | 'inUse' | 'kept' | 'git' | 'source'; label: string; color: string };
 
 const parts: readonly Part[] = [
-  { key: 'sweepable', label: 'Stale output', color: 'bg-accent' },
-  { key: 'inUse', label: 'Active output', color: 'bg-accent-dim' },
-  { key: 'kept', label: 'Other ignored', color: 'bg-kept' },
-  { key: 'git', label: 'Git', color: 'bg-history' },
-  { key: 'source', label: 'Source', color: 'bg-source' },
+  { key: 'sweepable', label: 'Stale output', color: 'bg-series-1' },
+  { key: 'inUse', label: 'Active output', color: 'bg-series-2' },
+  { key: 'kept', label: 'Other ignored', color: 'bg-series-3' },
+  { key: 'git', label: 'Git', color: 'bg-series-4' },
+  { key: 'source', label: 'Source', color: 'bg-series-5' },
 ];
 
 // Each segment grows with its size, so the browser works out the proportions.

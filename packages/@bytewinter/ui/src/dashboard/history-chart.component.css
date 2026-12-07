@@ -35,6 +35,10 @@
     vector-effect: non-scaling-stroke;
   }
 
+  & .under {
+    @apply fill-accent opacity-10;
+  }
+
   & .grid-lines {
     @apply stroke-line;
   }

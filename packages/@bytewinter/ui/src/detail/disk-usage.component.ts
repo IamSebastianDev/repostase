@@ -5,10 +5,10 @@ import { formatBytes } from '../shared/format-bytes.js';
 import type { DetailArtifact } from './repo-detail.js';
 
 const parts: readonly { readonly key: keyof Sizes; readonly label: string; readonly color: string }[] = [
-  { key: 'regenerable', label: 'Build output', color: 'bg-accent' },
-  { key: 'other', label: 'Other ignored', color: 'bg-kept' },
-  { key: 'git', label: 'Git', color: 'bg-history' },
-  { key: 'source', label: 'Source', color: 'bg-source' },
+  { key: 'regenerable', label: 'Build output', color: 'bg-series-1' },
+  { key: 'other', label: 'Other ignored', color: 'bg-series-3' },
+  { key: 'git', label: 'Git', color: 'bg-series-4' },
+  { key: 'source', label: 'Source', color: 'bg-series-5' },
 ];
 
 /** Where a repository's disk space goes, down to each build output folder. */

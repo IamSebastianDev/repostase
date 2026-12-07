@@ -43,7 +43,7 @@ const text = (selector: string) => document.querySelector(selector)!.textContent
 test('what is offered for sweeping counts only the build output of stale repositories', () => {
   show();
 
-  expect(text('[data-part="review"]')).toContain('3.0 GB reclaimable');
+  expect(text('[data-part="review"]')).toBe('Sweep 3.0 GB…');
   expect(text('[data-part="sweep-all"]')).toBe('Sweep 3.0 GB…');
 });
 
@@ -123,9 +123,9 @@ test('the overview comes first and leads to the repositories', async () => {
   document.querySelector<HTMLInputElement>('[name="repo-filter"][value="overview"]')!.click();
   await expect.poll(() => visible().length).toBe(0);
 
-  document.querySelector<HTMLButtonElement>('[data-part="repositories"]')!.click();
+  document.querySelector<HTMLButtonElement>('[data-part="states"] [data-entry="Stale"]')!.click();
 
-  await expect.poll(() => visible().length).toBe(3);
+  await expect.poll(() => visible().length).toBe(1);
 });
 
 test('folders the scan could not read are named', () => {
@@ -156,4 +156,12 @@ test('the history says what each sweep removed', () => {
   expect(text('.sweep-log summary')).toContain('1 folder in 1 repository');
   expect(text('.sweep-log summary')).toContain('12.0 GB');
   expect(text('.sweep-log li')).toContain('ember target/ 12.0 GB');
+});
+
+test('the build output chart leads to a repository', async () => {
+  const { opened } = show();
+
+  document.querySelector<HTMLButtonElement>('[data-part="output"] [data-entry="atlas"]')!.click();
+
+  expect(await opened).toBe('/code/atlas');
 });

@@ -29,6 +29,7 @@ const Plot = ({ history, sweeps }: Omit<HistoryChartProps, 'reclaimed'>) => {
       <div class="area">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <path class="grid-lines" d="M0 0H100M0 50H100M0 100H100" />
+          <polygon class="under" points="0,100 ${line} 100,100" />
           <polyline class="usage" points="${line}" />
         </svg>
         ${shown.map(

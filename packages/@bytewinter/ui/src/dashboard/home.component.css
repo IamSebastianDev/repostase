@@ -1,38 +1,35 @@
 @reference '../theme/theme.css';
 
 .home {
-  @apply flex flex-col gap-3 px-6 pb-6;
+  @apply flex flex-col px-6 pb-8;
 
   /* The title stands on a tint that fades into the page. */
   & > header {
-    @apply from-hero -mx-6 flex flex-wrap items-end gap-3 bg-linear-to-b to-transparent px-6 pt-8 pb-3;
+    @apply from-hero -mx-6 flex flex-wrap items-end gap-3 bg-linear-to-b to-transparent px-6 pt-6 pb-2;
 
     & h2 {
-      @apply mt-0 mb-1 text-3xl font-bold;
+      @apply mt-0 mb-1 text-2xl font-semibold;
     }
   }
 
-  & .card {
-    @apply bg-card border-line rounded-lg border p-4;
+  & [data-part='access'] {
+    @apply border-line mt-3 rounded-lg border p-3;
   }
 
-  & h3 {
-    @apply mt-0 text-sm font-semibold;
-  }
+  /* No boxes: space and a hairline are enough to tell the charts apart. */
+  & .charts {
+    @apply flex flex-wrap gap-x-8;
 
-  & .tile {
-    @apply bg-card border-line text-ink flex min-w-0 grow basis-80 items-center gap-4 rounded-lg border p-3 text-left;
-
-    &:hover {
-      @apply bg-raised border-line-strong;
-    }
-
-    & .well {
-      @apply bg-well grid size-20 shrink-0 place-items-center rounded-md;
+    & > section {
+      @apply border-line grow basis-80 border-b py-5;
     }
   }
 
-  & .largest {
-    @apply text-ink hover:bg-raised flex h-8 w-full items-center gap-3 rounded-md border-0 bg-transparent px-2 text-left text-sm;
+  & .history-chart {
+    @apply pt-5;
+
+    & h3 {
+      @apply text-muted text-xs font-medium tracking-wide uppercase;
+    }
   }
 }
