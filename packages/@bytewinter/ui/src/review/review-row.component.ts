@@ -38,9 +38,9 @@ export const ReviewRow = ({ repo, roots, now, checked }: ReviewRowProps) => {
     <div class="review-row">
       <label class="repo">
         <input type="checkbox" data-repo="${repo.path}" ${checkedWhen(checked)} />
-        <span class="min-w-0">
-          <span class="block truncate text-sm font-medium">${name}</span>
-          <span class="text-muted block text-xs">
+        <span class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span class="truncate">${name}</span>
+          <span class="text-muted text-xs">
             ${facts}
             ${
               uncommitted > 0

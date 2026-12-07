@@ -1,17 +1,21 @@
 @reference '../theme/theme.css';
 
 .button {
-  @apply border-line-strong text-ink h-11 cursor-pointer rounded-lg border bg-transparent px-5 text-sm font-medium;
+  @apply border-line-strong bg-chrome text-ink h-7 rounded-md border px-3 text-sm whitespace-nowrap;
 
-  &[data-size='small'] {
-    @apply h-9 px-4;
+  &:hover:not(:disabled) {
+    @apply bg-selection;
   }
 
   &[data-variant='primary'] {
-    @apply bg-accent text-accent-ink border-transparent font-semibold;
+    @apply bg-primary text-primary-ink border-transparent font-medium;
+
+    &:hover:not(:disabled) {
+      @apply bg-white;
+    }
   }
 
   &:disabled {
-    @apply cursor-default opacity-40;
+    @apply opacity-40;
   }
 }

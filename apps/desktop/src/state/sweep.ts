@@ -24,7 +24,13 @@ type SettingsPage = {
 export type View =
   | { readonly name: 'start'; readonly root: string | null; readonly error: string | null }
   | { readonly name: 'dashboard'; readonly overview: Overview; readonly now: number; readonly error: string | null }
-  | { readonly name: 'settings'; readonly page: SettingsPage; readonly error: string | null }
+  | {
+      readonly name: 'settings';
+      readonly page: SettingsPage;
+      /** For the rail beside the settings; `null` before the first scan. */
+      readonly overview: Overview | null;
+      readonly error: string | null;
+    }
   | { readonly name: 'scanning' }
   | { readonly name: 'review'; readonly review: Review; readonly checkActive: boolean }
   | { readonly name: 'sweeping' }
@@ -86,7 +92,8 @@ const restore = (repo: string) => {
 
 const showSettings = async (error: string | null = null) => {
   const page = await invoke<SettingsPage>('get_settings');
-  view.set({ name: 'settings', page, error });
+  const overview = await invoke<Overview | null>('overview');
+  view.set({ name: 'settings', page, overview, error });
 };
 
 const openSettings = orHome(showSettings);

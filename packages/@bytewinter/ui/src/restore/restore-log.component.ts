@@ -19,8 +19,8 @@ type RestoreLogProps = {
 export const RestoreLog = ({ repo, lines, seconds, ending, onStop, onDone }: RestoreLogProps) => html`
   <section class="restore-log" data-ended="${derived(ending, (message) => message !== null || null)}">
     <header class="flex flex-wrap items-baseline justify-between gap-3">
-      <h2 class="m-0 text-xl font-semibold">Restoring</h2>
-      <span class="text-muted font-mono text-xs">${derived(seconds, (value) => `${value}s`)}</span>
+      <h2 class="m-0 text-base font-semibold">Restoring</h2>
+      <span class="text-muted text-xs tabular-nums">${derived(seconds, (value) => `${value}s`)}</span>
     </header>
     <p class="text-muted m-0 font-mono text-xs break-all">${repo}</p>
     <div class="output">

@@ -1,13 +1,17 @@
 @reference '../theme/theme.css';
 
 .tray-popover {
-  @apply bg-canvas flex h-dvh flex-col overflow-hidden rounded-xl select-none;
+  @apply bg-chrome border-line-strong flex h-dvh flex-col overflow-hidden rounded-lg border select-none;
 
   & .largest {
-    @apply border-raised flex h-12 items-center justify-between gap-3 border-b last:border-b-0;
+    @apply flex h-9 items-center justify-between gap-3;
   }
 
   & .link {
-    @apply h-14 cursor-pointer border-0 bg-transparent p-0 text-sm font-medium;
+    @apply text-ink hover:bg-selection h-7 rounded-md border-0 bg-transparent px-2 text-sm;
+  }
+
+  & .link[data-quiet] {
+    @apply text-muted hover:text-ink;
   }
 }

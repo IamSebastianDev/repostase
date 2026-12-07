@@ -15,7 +15,7 @@ export const SweepSummary = ({ result: { removed, refused }, onDone }: SweepSumm
 
   return Panel({
     children: html`
-      <h2 class="text-accent m-0 font-mono text-2xl font-medium">${freed} freed</h2>
+      <h2 class="m-0 text-xl font-semibold tabular-nums">${freed} freed</h2>
       <p class="text-muted m-0 text-sm">Folders removed: ${removed.length}</p>
       ${
         refused.length > 0

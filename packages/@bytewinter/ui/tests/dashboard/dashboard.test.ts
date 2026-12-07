@@ -67,6 +67,7 @@ test('the list can be narrowed by state and by name', async () => {
   document.querySelector<HTMLInputElement>('[name="repo-filter"][value="stale"]')!.click();
   await expect.poll(() => visible().map((row) => row.dataset['repo'])).toEqual(['/code/atlas']);
   document.querySelector<HTMLInputElement>('[name="repo-filter"][value="all"]')!.click();
+  await expect.poll(() => visible().length).toBe(3);
   search.value = 'EMB';
   search.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -78,4 +79,17 @@ test('the sweeps so far are added up and marked in the history', () => {
 
   expect(text('[data-part="reclaimed"]')).toBe('Reclaimed to date: 12.0 GB over 1 sweep');
   expect(document.body.textContent).toContain('Sweep −12.0 GB');
+});
+
+const railLabel = () => document.querySelector<HTMLElement>('.rail .label')!;
+
+test('the rail opens to name its entries', async () => {
+  show();
+  const toggle = document.querySelector<HTMLButtonElement>('[data-part="toggle-rail"]')!;
+
+  const closed = railLabel().offsetParent;
+  toggle.click();
+
+  expect(closed).toBeNull();
+  await expect.poll(() => railLabel().offsetParent).not.toBeNull();
 });

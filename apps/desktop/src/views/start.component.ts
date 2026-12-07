@@ -17,7 +17,9 @@ export const Start = ({ root, error, onChoose, onScan }: StartProps) =>
       <p class="text-muted m-0 text-sm">
         ${root ? 'Repositories are looked for in this folder.' : 'Pick where your repositories are.'}
       </p>
-      <p class="bg-raised m-0 rounded-lg px-4 py-3 font-mono text-xs break-all">${root ?? 'No folder yet'}</p>
+      <p class="bg-sunken border-line m-0 rounded-md border px-3 py-2 font-mono text-xs break-all">
+        ${root ?? 'No folder yet'}
+      </p>
       ${error ? html`<p class="text-warning m-0 text-sm">${error}</p>` : null}
       <div class="flex flex-wrap justify-end gap-3">
         <button type="button" class="button" ${on('click', onChoose)}>Choose folder…</button>

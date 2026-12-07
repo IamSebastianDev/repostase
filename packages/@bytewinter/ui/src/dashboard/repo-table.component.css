@@ -1,27 +1,18 @@
 @reference '../theme/theme.css';
 
 .repo-table {
-  /* Clipping, unlike hiding, leaves the table head free to stick. */
-  @apply overflow-clip;
-
-  & input[type='search'] {
-    @apply bg-sunken border-line text-ink h-9 w-64 max-w-full rounded-lg border px-3 text-sm;
-  }
-
-  & table {
-    @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap;
-  }
+  @apply w-full border-separate border-spacing-0 text-sm whitespace-nowrap;
 
   & th {
-    @apply border-line bg-canvas text-muted sticky top-0 z-10 border-y px-4 py-2 text-left text-xs font-medium;
-  }
-
-  & th.text-right {
-    @apply text-right;
+    @apply border-line bg-canvas text-muted sticky top-0 z-10 border-b px-3 py-1 text-left text-xs font-medium;
   }
 
   & td {
-    @apply border-raised border-b px-4 py-2.5;
+    @apply h-8 px-3;
+  }
+
+  & .number {
+    @apply text-right tabular-nums;
   }
 
   /* The name takes what the other columns leave, and truncates within it. */
@@ -29,81 +20,46 @@
     @apply w-full max-w-0;
   }
 
-  & tbody tr:hover {
+  /* Striped rows, as tables on the desktop have them. */
+  & tbody tr:nth-child(even) {
     @apply bg-raised;
+  }
+
+  & tbody tr:hover {
+    @apply bg-selection;
   }
 
   & tbody tr[data-hidden] {
     @apply hidden;
   }
 
-  &:has([value='stale']:checked) tbody tr:not([data-state='stale']),
-  &:has([value='active']:checked) tbody tr:not([data-state='active']),
-  &:has([value='swept']:checked) tbody tr:not([data-state='swept']),
-  &:has([value='pinned']:checked) tbody tr:not([data-state='pinned']) {
-    @apply hidden;
-  }
-
-  /* A dot in the state's colour reads faster than a column of filled pills. */
   & .state {
-    @apply flex shrink-0 items-center gap-1.5;
-
-    &::before {
-      @apply bg-kept size-2 rounded-full;
-      content: '';
-    }
+    @apply text-muted;
   }
 
-  & [data-state='stale'] .state::before {
-    @apply bg-warning;
-  }
-
-  & [data-state='swept'] .state::before {
-    @apply bg-accent;
-  }
-
-  & [data-state='pinned'] .state::before {
-    @apply bg-pinned;
-  }
-
-  /* The bar shows how much of the repository is build output. */
-  & .output {
-    @apply min-w-32;
-
-    & .share {
-      @apply bg-raised mt-1.5 h-1 overflow-hidden rounded-full;
-
-      & span {
-        @apply bg-accent-dim block h-full;
-      }
-    }
-
-    &[data-empty] {
-      @apply text-muted;
-    }
-  }
-
+  & [data-state='stale'] .state,
   & [data-state='stale'] .output:not([data-empty]) {
     @apply text-accent;
+  }
 
-    & .share span {
-      @apply bg-accent;
+  & .output[data-empty] {
+    @apply text-muted;
+  }
+
+  & .row-action,
+  & .pin {
+    @apply border-line-strong text-ink-soft h-6 rounded-md border bg-transparent px-2 text-xs;
+
+    &:hover {
+      @apply bg-chrome text-ink;
     }
   }
 
   & .row-action {
-    @apply border-line-strong text-ink h-8 w-20 cursor-pointer rounded-md border bg-transparent text-sm;
-
-    &[data-state='active'] {
-      @apply text-muted;
-    }
-
-    &[data-state='swept'] {
-      @apply border-accent text-accent;
-    }
+    @apply w-16;
   }
 
   & .pin {
-    @apply text-muted hover:text-ink h-8 w-12 cursor-pointer border-0 bg-transparent text-sm;
+    @apply text-muted w-12 border-transparent;
   }
 }

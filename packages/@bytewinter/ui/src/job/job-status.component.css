@@ -5,13 +5,13 @@
  * two parts, the track and the filled share, are styled instead.
  */
 .job-progress {
-  @apply bg-raised block h-2 w-full appearance-none overflow-hidden rounded-full border-0;
+  @apply bg-sunken block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0;
 
   &::-webkit-progress-bar {
-    @apply bg-raised;
+    @apply bg-sunken;
   }
 
   &::-webkit-progress-value {
-    @apply bg-accent rounded-full;
+    @apply bg-ink-soft rounded-full;
   }
 }

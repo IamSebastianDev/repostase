@@ -1,0 +1,49 @@
+@reference '../theme/theme.css';
+
+.rail {
+  @apply bg-chrome border-sunken flex w-11 shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto border-r p-1.5;
+
+  & label,
+  & button {
+    @apply text-muted flex min-h-8 items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left text-sm;
+
+    &:hover {
+      @apply text-ink;
+    }
+  }
+
+  & label:has(input:checked),
+  & button[data-current] {
+    @apply bg-selection text-ink;
+  }
+
+  & label:has(input:focus-visible) {
+    @apply outline-ink-soft outline-2;
+  }
+
+  & input {
+    @apply sr-only;
+  }
+
+  & .label,
+  & .count {
+    @apply hidden whitespace-nowrap;
+  }
+
+  & .label {
+    @apply flex-1;
+  }
+
+  & .count {
+    @apply text-muted text-xs tabular-nums;
+  }
+
+  &[data-open] {
+    @apply w-48;
+
+    & .label,
+    & .count {
+      @apply block;
+    }
+  }
+}

@@ -1,4 +1,5 @@
-import { Dashboard, JobStatus, RestoreLog, SettingsForm, SweepReview, SweepSummary, WindowFrame } from '@bytewinter/ui';
+import { Dashboard, JobStatus, RestoreLog, SettingsForm, SweepReview } from '@bytewinter/ui';
+import { SweepSummary, WindowFrame, Workspace } from '@bytewinter/ui';
 import { derived } from '@grainular/grains';
 import { $render, html, type ComponentFragment } from '@grainular/nord';
 import { restoreJob } from './state/restore.js';
@@ -17,7 +18,13 @@ const views: Views = {
   start: ({ root, error }) => Start({ root, error, onChoose: chooseFolder, onScan: rescan }),
   dashboard: ({ overview, now, error }) =>
     Dashboard({ overview, now, error, actions, onSettings: openSettings, onRescan: rescan, onReview: review }),
-  settings: ({ page, error }) => SettingsForm({ ...page, error, ...settingsActions }),
+  settings: ({ page, overview, error }) => {
+    const form = SettingsForm({ ...page, error, ...settingsActions });
+    if (!overview) return form;
+
+    const rail = { repos: overview.repos, inSettings: true, onSettings: openSettings, onBrowse: back };
+    return Workspace({ ...rail, children: form });
+  },
   scanning: () => JobStatus({ title: 'Scanning', progress, stopLabel: 'Cancel', onStop: stop }),
   review: ({ review: dryRun, checkActive }) =>
     SweepReview({ ...dryRun, checkActive, onCancel: back, onConfirm: sweep }),

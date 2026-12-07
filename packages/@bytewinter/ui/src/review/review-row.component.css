@@ -1,20 +1,20 @@
 @reference '../theme/theme.css';
 
 .review-row {
-  @apply border-raised flex items-start gap-4 border-b;
+  @apply border-line flex items-start gap-4 border-b;
 
   /* The three columns share a first line, and an opened list grows below it. */
   & .repo,
   & summary,
   & .total {
-    @apply flex min-h-14 items-center py-2;
+    @apply flex min-h-9 items-center py-1;
   }
 
   & .repo {
-    @apply min-w-56 flex-1 cursor-pointer gap-3.5;
+    @apply min-w-56 flex-1 gap-2.5;
 
     & input {
-      @apply accent-accent m-0 size-5 shrink-0;
+      @apply accent-ink-soft m-0 size-3.5 shrink-0;
     }
   }
 
@@ -22,7 +22,7 @@
     @apply min-w-0;
 
     & summary {
-      @apply text-muted hover:text-ink cursor-pointer list-none justify-end gap-2 font-mono text-xs;
+      @apply text-muted hover:text-ink list-none justify-end gap-2 font-mono text-xs;
 
       /* A caret says that there is more to see. */
       &::after {
@@ -44,7 +44,7 @@
   }
 
   & .total {
-    @apply text-muted w-24 shrink-0 justify-end font-mono text-sm;
+    @apply text-muted w-20 shrink-0 justify-end text-sm tabular-nums;
   }
 
   /* The accent marks what will be freed, so only a checked row carries it. */

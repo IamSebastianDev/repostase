@@ -48,9 +48,9 @@ const Plot = ({ history, sweeps }: Omit<HistoryChartProps, 'reclaimed'>) => {
 
 /** Disk usage over time, with the sweeps marked. */
 export const HistoryChart = ({ history, sweeps, reclaimed }: HistoryChartProps) => html`
-  <section class="dashboard-card history-chart">
+  <section class="history-chart">
     <header class="flex flex-wrap items-baseline justify-between gap-3">
-      <h3>Disk usage over time</h3>
+      <h3 class="m-0 text-sm font-semibold">Disk usage over time</h3>
       <span class="text-muted text-xs">Daily scans · total size</span>
     </header>
     ${
@@ -61,7 +61,7 @@ export const HistoryChart = ({ history, sweeps, reclaimed }: HistoryChartProps) 
           </p>`
     }
     <p class="text-muted m-0 text-xs" data-part="reclaimed">
-      Reclaimed to date: <span class="text-ink font-mono">${formatBytes(reclaimed)}</span> over ${sweeps.length}
+      Reclaimed to date: <span class="text-ink tabular-nums">${formatBytes(reclaimed)}</span> over ${sweeps.length}
       ${sweeps.length === 1 ? 'sweep' : 'sweeps'}
     </p>
   </section>

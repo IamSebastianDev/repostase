@@ -1,18 +1,23 @@
 @reference '../theme/theme.css';
 
 .settings-form {
-  @apply mx-auto flex w-full max-w-2xl flex-col gap-3 p-6 text-sm;
+  @apply mx-auto flex w-full max-w-xl flex-col px-6 pt-4 text-sm;
 
+  /* The name of a group stands beside it, and moves above when room runs out. */
   & section {
-    @apply bg-sunken border-line flex flex-col gap-3 rounded-xl border p-4;
-  }
+    @apply border-line flex flex-wrap gap-x-4 gap-y-2 border-b py-4;
 
-  & h3 {
-    @apply text-muted m-0 text-xs font-semibold tracking-wide uppercase;
+    & > h3 {
+      @apply text-muted m-0 w-24 shrink-0 text-right text-sm font-normal;
+    }
+
+    & > div {
+      @apply flex min-w-64 flex-1 flex-col gap-3;
+    }
   }
 
   & small {
-    @apply text-muted mt-0.5 block text-xs;
+    @apply text-muted block text-xs;
   }
 
   & .field {
@@ -20,40 +25,40 @@
   }
 
   & input[type='number'] {
-    @apply bg-raised border-line-strong text-ink h-9 w-24 rounded-md border px-3 font-mono;
+    @apply bg-sunken border-line-strong text-ink h-7 w-20 rounded-md border px-2 tabular-nums;
   }
 
   & input[type='radio'],
   & input[type='checkbox'] {
-    @apply accent-accent m-0 size-4;
+    @apply accent-ink-soft m-0 size-3.5;
   }
 
   & fieldset {
-    @apply m-0 flex flex-col gap-2 border-0 p-0;
+    @apply m-0 flex flex-col gap-1.5 border-0 p-0;
 
     & legend {
-      @apply mb-2 p-0;
+      @apply mb-1.5 p-0;
     }
   }
 
   & .check {
-    @apply flex items-center gap-2.5;
+    @apply flex items-center gap-2;
   }
 
   & .pins {
-    @apply m-0 flex max-h-40 list-none flex-col gap-2 overflow-auto overscroll-none p-0;
+    @apply m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-auto overscroll-none p-0;
 
     & li {
       @apply flex items-center justify-between gap-3;
     }
 
     & button {
-      @apply text-muted hover:text-ink cursor-pointer border-0 bg-transparent p-0 text-sm;
+      @apply text-muted hover:text-ink border-0 bg-transparent p-0 text-sm;
     }
   }
 
   /* Saving stays in reach however long the form gets. */
   & footer {
-    @apply bg-canvas sticky bottom-0 -mb-6 flex flex-wrap justify-end gap-3 py-3;
+    @apply bg-canvas sticky bottom-0 flex flex-wrap justify-end gap-2 py-3;
   }
 }

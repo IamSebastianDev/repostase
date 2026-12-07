@@ -9,6 +9,6 @@
   }
 
   & .select {
-    @apply text-muted hover:text-ink cursor-pointer border-0 bg-transparent p-0 text-xs font-medium;
+    @apply text-muted hover:text-ink border-0 bg-transparent p-0 text-xs font-medium;
   }
 }

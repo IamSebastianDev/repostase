@@ -3,17 +3,17 @@
 /* A row of radio buttons that reads as one switch. The inputs stay in the page,
    out of sight, so the keyboard works as it does for any radio group. */
 .segmented {
-  @apply bg-sunken border-line flex flex-wrap gap-1 rounded-lg border p-1;
+  @apply bg-sunken border-line flex flex-wrap gap-px rounded-md border p-px;
 
   & label {
-    @apply text-muted flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium;
+    @apply text-muted flex items-center gap-2 rounded-sm px-3 py-0.5 text-sm;
 
     &:has(input:checked) {
-      @apply bg-raised text-ink;
+      @apply bg-selection text-ink;
     }
 
     &:has(input:focus-visible) {
-      @apply outline-accent outline-2;
+      @apply outline-ink-soft outline-2;
     }
   }
 
@@ -22,6 +22,6 @@
   }
 
   & .count {
-    @apply font-mono text-xs opacity-70;
+    @apply text-xs tabular-nums opacity-70;
   }
 }

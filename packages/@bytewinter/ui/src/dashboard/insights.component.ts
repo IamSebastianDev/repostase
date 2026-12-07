@@ -19,19 +19,19 @@ export const Insights = ({ overview, summary }: InsightsProps) => {
   ];
 
   return html`
-    <div class="insights flex flex-col gap-4">
-      <dl class="dashboard-card m-0 flex flex-wrap gap-6">
+    <div class="insights flex flex-col">
+      <dl class="border-line m-0 flex flex-wrap gap-4 border-b p-4">
         ${figures.map(
           ({ label, value }) =>
-            html`<div class="min-w-32 flex-1">
+            html`<div class="min-w-28 flex-1">
               <dt class="text-muted text-xs">${label}</dt>
-              <dd class="m-0 mt-1 font-mono text-2xl">${value}</dd>
+              <dd class="m-0 text-xl tabular-nums">${value}</dd>
             </div>`,
         )}
       </dl>
-      <div class="flex flex-wrap gap-4">
+      <div class="flex flex-wrap gap-6 p-4">
         ${HistoryChart({ history: overview.history, sweeps: overview.sweeps, reclaimed: overview.reclaimedBytes })}
-        <div class="dashboard-card min-w-0 grow basis-80">
+        <div class="min-w-0 grow basis-64">
           ${LanguageList({ languages: overview.languages, total: summary.lines })}
         </div>
       </div>

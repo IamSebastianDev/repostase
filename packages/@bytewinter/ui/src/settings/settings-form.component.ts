@@ -42,70 +42,76 @@ export const SettingsForm = (props: SettingsFormProps) => {
 
   return html`
     <form class="settings-form" ${submit}>
-      <h2 class="m-0 text-xl font-semibold">Settings</h2>
+      <h2 class="m-0 text-base font-semibold">Settings</h2>
 
       <section>
         <h3>Folder</h3>
-        <div class="field">
-          <span>
-            <span class="block font-mono text-xs break-all">${roots.join(', ')}</span>
-            <small>Repositories are looked for in here.</small>
-          </span>
-          <button type="button" class="button" data-size="small" ${on('click', onChoose)}>Change folder…</button>
+        <div>
+          <div class="field">
+            <span>
+              <span class="block font-mono text-xs break-all">${roots.join(', ')}</span>
+              <small>Repositories are looked for in here.</small>
+            </span>
+            <button type="button" class="button" ${on('click', onChoose)}>Change folder…</button>
+          </div>
         </div>
       </section>
 
       <section>
         <h3>Schedule</h3>
-        <label class="field">
-          <span>
-            Stale after
-            <small>Days without activity until a repository counts as stale.</small>
-          </span>
-          <input type="number" name="staleAfterDays" min="1" required value="${settings.staleAfterDays}" />
-        </label>
-        <label class="field">
-          <span>
-            Scan every
-            <small>Hours between scheduled scans.</small>
-          </span>
-          <input type="number" name="scanEveryHours" min="1" required value="${settings.scanEveryHours}" />
-        </label>
-        <fieldset>
-          <legend>When a scheduled scan finds stale build output</legend>
+        <div>
+          <label class="field">
+            <span>
+              Stale after
+              <small>Days without activity until a repository counts as stale.</small>
+            </span>
+            <input type="number" name="staleAfterDays" min="1" required value="${settings.staleAfterDays}" />
+          </label>
+          <label class="field">
+            <span>
+              Scan every
+              <small>Hours between scheduled scans.</small>
+            </span>
+            <input type="number" name="scanEveryHours" min="1" required value="${settings.scanEveryHours}" />
+          </label>
+          <fieldset>
+            <legend>When a scheduled scan finds stale build output</legend>
+            <label class="check">
+              <input type="radio" name="mode" value="review" ${checkedWhen(settings.mode === 'review')} />
+              Tell me, and wait for my review
+            </label>
+            <label class="check">
+              <input type="radio" name="mode" value="automatic" ${checkedWhen(settings.mode === 'automatic')} />
+              Delete it without asking, permanently
+            </label>
+            <small>Active repositories are never swept by the schedule.</small>
+          </fieldset>
           <label class="check">
-            <input type="radio" name="mode" value="review" ${checkedWhen(settings.mode === 'review')} />
-            Tell me, and wait for my review
+            <input type="checkbox" name="paused" checked="${settings.paused}" />
+            Pause the schedule
           </label>
           <label class="check">
-            <input type="radio" name="mode" value="automatic" ${checkedWhen(settings.mode === 'automatic')} />
-            Delete it without asking, permanently
+            <input type="checkbox" name="autostart" checked="${autostart}" />
+            Start at login, in the menu bar
           </label>
-          <small>Active repositories are never swept by the schedule.</small>
-        </fieldset>
-        <label class="check">
-          <input type="checkbox" name="paused" checked="${settings.paused}" />
-          Pause the schedule
-        </label>
-        <label class="check">
-          <input type="checkbox" name="autostart" checked="${autostart}" />
-          Start at login, in the menu bar
-        </label>
+        </div>
       </section>
 
       <section>
-        <h3>Pinned repositories</h3>
-        <ul class="pins">
-          ${pins.length === 0 ? html`<li class="text-muted">None. Pin one from the dashboard.</li>` : null}
-          ${pins.map(
-            (repo) =>
-              html`<li>
-                <span class="min-w-0 font-mono text-xs break-all">${repo}</span>
-                <button type="button" data-part="unpin" ${on('click', () => onUnpin(repo))}>Unpin</button>
-              </li>`,
-          )}
-        </ul>
-        <small>Never swept, not even by hand.</small>
+        <h3>Pinned</h3>
+        <div>
+          <ul class="pins">
+            ${pins.length === 0 ? html`<li class="text-muted">None. Pin one from the dashboard.</li>` : null}
+            ${pins.map(
+              (repo) =>
+                html`<li>
+                  <span class="min-w-0 font-mono text-xs break-all">${repo}</span>
+                  <button type="button" data-part="unpin" ${on('click', () => onUnpin(repo))}>Unpin</button>
+                </li>`,
+            )}
+          </ul>
+          <small>Never swept, not even by hand.</small>
+        </div>
       </section>
 
       ${error ? html`<p class="text-warning m-0 text-sm">${error}</p>` : null}

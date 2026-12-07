@@ -58,20 +58,20 @@ export const SweepReview = (props: SweepReviewProps) => {
 
   return html`
     <section class="sweep-review" ${changed}>
-      <header class="px-6 pt-5">
-        <h2 class="m-0 text-xl font-semibold">Review sweep</h2>
+      <header class="border-line border-b px-4 pt-3 pb-3">
+        <h2 class="m-0 text-base font-semibold">Review sweep</h2>
         <p class="text-muted mt-1 mb-0 text-sm">
           Nothing is deleted until you confirm. Only build output goes, permanently.
         </p>
         <details class="text-muted mt-1 text-sm">
-          <summary class="cursor-pointer">What always stays?</summary>
+          <summary>What always stays?</summary>
           <p class="text-ink-soft mt-2 mb-0">
             Tracked files, uncommitted changes and ignored files the app does not recognise (like
             <span class="font-mono">.env</span>). Each folder is matched to a manifest, such as
             <span class="font-mono">target/</span> next to a <span class="font-mono">Cargo.toml</span>.
           </p>
         </details>
-        <div class="segmented tabs mt-4 w-fit">
+        <div class="segmented tabs mt-3 w-fit">
           ${tabs.map(
             ({ kind, label, repos, open }) =>
               html`<label>
@@ -83,7 +83,7 @@ export const SweepReview = (props: SweepReviewProps) => {
         </div>
       </header>
 
-      <div class="min-h-0 flex-1 overflow-auto overscroll-none px-6">
+      <div class="min-h-0 flex-1 overflow-auto overscroll-none px-4">
         ${tabs.map(({ kind, repos }) =>
           ReviewGroup({
             kind,
@@ -97,7 +97,7 @@ export const SweepReview = (props: SweepReviewProps) => {
         ${LeftAlone({ kept: plan.kept, skipped: plan.skipped, failures })}
       </div>
 
-      <footer class="border-line flex flex-wrap items-center justify-end gap-3 border-t px-6 py-4">
+      <footer class="bg-chrome border-sunken flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2.5">
         <p class="text-warning m-0 mr-auto text-sm" data-part="warning">${warning}</p>
         <button type="button" class="button" data-part="cancel" ${on('click', onCancel)}>Cancel</button>
         <button
