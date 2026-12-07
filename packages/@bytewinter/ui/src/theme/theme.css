@@ -5,7 +5,6 @@
  * as CSS variables, so a theme is just those variables set again.
  */
 @import 'tailwindcss';
-@import './ember.css';
 /* Look for class names in the components next to this folder. */
 @source '..';
 
@@ -28,9 +27,8 @@
   --radius-xl: 10px;
 
   /*
-   * Frost, the default theme: cold blue-greys after Nord. Each colour carries
-   * both values, and `color-scheme` picks one as the system does. Other themes
-   * set these tokens again.
+   * Frost: cold blue-greys after Nord. Each colour carries both values, and
+   * `color-scheme` picks one as the system does.
    */
   /* The chrome around the content, the content, a card on it and a well in that. */
   --color-chrome: light-dark(#e5e9f0, #272c36);

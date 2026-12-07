@@ -3,7 +3,6 @@ import { checkedWhen } from '../shared/checked-when.directive.js';
 import { parseRules } from './custom-rules.js';
 import { RulesSection } from './rules-section.component.js';
 import type { RuleChoice, Settings } from './settings.js';
-import { themes } from './themes.js';
 import '../shared/button.css';
 import './settings-form.component.css';
 
@@ -37,7 +36,6 @@ const read = (form: HTMLFormElement, current: Settings, ecosystems: readonly Rul
     mode: data.get('mode') as Settings['mode'],
     paused: data.has('paused'),
     editor: String(data.get('editor')).trim(),
-    theme: String(data.get('theme')),
     rules: { toggled: { ...current.rules.toggled, ...toggled }, custom: parseRules(String(data.get('custom'))) },
   };
 
@@ -119,22 +117,6 @@ export const SettingsForm = (props: SettingsFormProps) => {
       </section>
 
       ${RulesSection({ choices: ecosystems, rules: settings.rules })}
-
-      <section>
-        <h3>Appearance</h3>
-        <div>
-          <fieldset>
-            <legend>Theme</legend>
-            ${Object.entries(themes).map(
-              ([name, label]) =>
-                html`<label class="check">
-                  <input type="radio" name="theme" value="${name}" ${checkedWhen(settings.theme === name)} />
-                  ${label}
-                </label>`,
-            )}
-          </fieldset>
-        </div>
-      </section>
 
       <section>
         <h3>Editor</h3>

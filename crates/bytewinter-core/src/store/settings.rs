@@ -31,8 +31,6 @@ pub struct Settings {
     pub rules: Rules,
     /// Application that opens repositories; empty picks an installed one.
     pub editor: String,
-    /// Name of the colour theme.
-    pub theme: String,
 }
 
 impl Default for Settings {
@@ -45,7 +43,6 @@ impl Default for Settings {
             paused: false,
             rules: Rules::default(),
             editor: String::new(),
-            theme: "frost".to_owned(),
         }
     }
 }

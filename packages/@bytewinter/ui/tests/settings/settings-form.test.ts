@@ -13,7 +13,6 @@ const current: Settings = {
   paused: false,
   rules: { toggled: {}, custom: [] },
   editor: '',
-  theme: 'frost',
 };
 
 // Saving resolves a real promise, so a test can read what would be stored.
@@ -51,7 +50,6 @@ const choices: readonly { settings: Settings; autostart: boolean }[] = [
       paused: true,
       rules: chosenRules,
       editor: 'Zed',
-      theme: 'ember',
     },
     autostart: true,
   },
@@ -70,10 +68,9 @@ test('what the user changes is what gets saved', async () => {
 
   field('[name="staleAfterDays"]').value = '45';
   field('[value="automatic"]').click();
-  field('[value="ember"]').click();
   save();
 
-  expect((await saved).settings).toEqual({ ...current, staleAfterDays: 45, mode: 'automatic', theme: 'ember' });
+  expect((await saved).settings).toEqual({ ...current, staleAfterDays: 45, mode: 'automatic' });
 });
 
 test('toolchains and custom folders can be changed', async () => {
