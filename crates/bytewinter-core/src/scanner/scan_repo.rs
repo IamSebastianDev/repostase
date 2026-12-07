@@ -7,10 +7,10 @@ use super::repo_stats::RepoStats;
 use crate::code::count_code;
 use crate::git::{commit_history, is_repository_root, tracked_files, working_state};
 use crate::size::{SizeBreakdown, TreeMeasure, measure_tree};
-use crate::sweep::{ALLOWLIST, Artifact, Findings, find_artifacts};
+use crate::sweep::{Artifact, Ecosystem, Findings, find_artifacts};
 
 /// Collects the statistics of a single repository.
-pub fn scan_repo(repo: &Path) -> Result<RepoStats> {
+pub fn scan_repo(repo: &Path, allowlist: &[Ecosystem]) -> Result<RepoStats> {
     // Everything below asks git about this folder, so first make sure git agrees
     // that this folder is the repository.
     if !is_repository_root(repo)? {
@@ -25,7 +25,7 @@ pub fn scan_repo(repo: &Path) -> Result<RepoStats> {
     let tracked = own_tracked_files(repo, &nested)?;
 
     // Gather the independent facts.
-    let Findings { removable: artifacts, kept } = find_artifacts(repo, &tracked, &nested, &ALLOWLIST)?;
+    let Findings { removable: artifacts, kept } = find_artifacts(repo, &tracked, &nested, allowlist)?;
     let history = commit_history(repo);
     let state = working_state(repo)?;
     let languages = count_code(repo, &relative_paths(repo, &nested));

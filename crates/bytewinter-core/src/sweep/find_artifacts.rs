@@ -15,7 +15,7 @@ use crate::size::measure_tree;
 pub struct Artifact {
     /// Relative to the repository root.
     pub path: PathBuf,
-    pub ecosystem: &'static str,
+    pub ecosystem: String,
     pub bytes: u64,
     /// Unix time of the newest file inside.
     pub newest_mtime: Option<i64>,
@@ -120,7 +120,9 @@ fn candidate<'a>(path: &Path, allowlist: &'a [Ecosystem]) -> Option<&'a Ecosyste
 
     // Comparing names first keeps the walk fast: most entries match nothing and
     // never cost us a look at the disk.
-    let ecosystem = allowlist.iter().find(|entry| entry.directories.contains(&name) && has_marker(entry, parent))?;
+    let ecosystem = allowlist
+        .iter()
+        .find(|entry| entry.directories.iter().any(|directory| directory == name) && has_marker(entry, parent))?;
 
     is_real_directory(path).then_some(ecosystem)
 }
@@ -158,7 +160,7 @@ fn confirm(repo: &Path, tracked: &[PathBuf], path: &Path, ecosystem: &Ecosystem)
     }
 
     let newest_mtime = measure.newest_mtime;
-    let artifact = Artifact { path: relative, ecosystem: ecosystem.name, bytes, newest_mtime };
+    let artifact = Artifact { path: relative, ecosystem: ecosystem.name.clone(), bytes, newest_mtime };
     Ok(Some(Finding::Removable(artifact)))
 }
 

@@ -4,6 +4,7 @@ use anyhow::Result;
 use bytewinter_core::schedule::next_run;
 use bytewinter_core::store::{Settings, default_store_path, load_roots, load_settings, open_store};
 use bytewinter_core::store::{pinned_repos, save_settings};
+use bytewinter_core::sweep::rule_choices;
 use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
@@ -31,7 +32,13 @@ fn read(app: &AppHandle) -> Result<Value> {
     let autostart = app.autolaunch().is_enabled().unwrap_or(false);
     let (settings, roots, next_run) = (load_settings(&store)?, load_roots(&store)?, next_run(&store)?);
 
-    Ok(json!({ "settings": settings, "roots": roots, "pins": pins, "autostart": autostart, "nextRun": next_run }))
+    let ecosystems = rule_choices(&settings.rules);
+    let mut page = json!({ "settings": settings, "ecosystems": ecosystems, "roots": roots });
+    page["pins"] = json!(pins);
+    page["autostart"] = json!(autostart);
+    page["nextRun"] = json!(next_run);
+
+    Ok(page)
 }
 
 fn write(app: &AppHandle, settings: &Settings, autostart: Option<bool>) -> Result<()> {

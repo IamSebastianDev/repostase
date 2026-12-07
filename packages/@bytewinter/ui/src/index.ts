@@ -5,7 +5,7 @@ export type { RowActions } from './dashboard/row-actions.js';
 export type { DetailArtifact, DetailLanguage, RepoDetail } from './detail/repo-detail.js';
 export { RepoDetailView } from './detail/repo-detail.component.js';
 export { RestoreLog } from './restore/restore-log.component.js';
-export type { Settings } from './settings/settings.js';
+export type { CustomRule, RuleChoice, Rules, Settings } from './settings/settings.js';
 export { SettingsForm } from './settings/settings-form.component.js';
 export type { Schedule } from './tray/schedule-line.js';
 export { TrayPopover } from './tray/tray-popover.component.js';

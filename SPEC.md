@@ -54,7 +54,7 @@ Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
 | `Package.swift`                       | `.build/`                                           | `swift build`                                         |
 | `build.gradle(.kts)`                  | `build/`, `.gradle/`                                | `./gradlew build`                                     |
 
-The list is user-extendable. Opt-in only (off by default): `dist/`, `build/` without a Gradle marker, CMake build dirs.
+Each row can be switched off in the settings, and the user can add rules of their own (a folder name and the file next to it). Off by default: `dist/` and `build/` next to a `package.json`, and CMake build dirs next to a `CMakeLists.txt`. These and custom rules have no rebuild command. The safety invariants apply to every rule.
 
 ### Safety invariants (never relaxed by settings)
 
@@ -93,7 +93,7 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
    - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin, with the sweep button above and the disk space bar below.
    - Repository details, opened from its name: code, comment and blank lines, files, commits, branches, uncommitted and unpushed work, languages, disk usage and every build output folder.
 3. **Sweep review (dry run):** stale repos (checked) and active repos (unchecked) in two tabs, with exactly which folders go and how large they are; uncommitted files marked as kept; pinned and building repos listed as skipped; confirm button shows the total.
-4. **Not yet designed:** editing the allowlist in settings.
+4. **Settings:** scan folder, schedule, build output rules, pinned repositories.
 
 ## 9. Architecture
 

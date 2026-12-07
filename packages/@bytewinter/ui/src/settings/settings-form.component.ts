@@ -1,11 +1,15 @@
 import { html, on } from '@grainular/nord';
 import { checkedWhen } from '../shared/checked-when.directive.js';
-import type { Settings } from './settings.js';
+import { parseRules } from './custom-rules.js';
+import { RulesSection } from './rules-section.component.js';
+import type { RuleChoice, Settings } from './settings.js';
 import '../shared/button.css';
 import './settings-form.component.css';
 
 type SettingsFormProps = {
   readonly settings: Settings;
+  /** The built-in toolchains. */
+  readonly ecosystems: readonly RuleChoice[];
   readonly roots: readonly string[];
   readonly pins: readonly string[];
   readonly error: string | null;
@@ -19,13 +23,18 @@ type SettingsFormProps = {
 
 // The browser validates the fields before `submit` fires, and `FormData` reads
 // them, so nothing here has to track what is typed.
-const read = (form: HTMLFormElement) => {
+const read = (form: HTMLFormElement, current: Settings, ecosystems: readonly RuleChoice[]) => {
   const data = new FormData(form);
+  // Only what the user flipped is recorded, so the rest keeps following the defaults.
+  const checked = new Set(data.getAll('ecosystem'));
+  const flipped = ecosystems.filter(({ name, enabled }) => checked.has(name) !== enabled);
+  const toggled = Object.fromEntries(flipped.map(({ name }) => [name, checked.has(name)]));
   const settings: Settings = {
     staleAfterDays: Number(data.get('staleAfterDays')),
     scanEveryHours: Number(data.get('scanEveryHours')),
     mode: data.get('mode') as Settings['mode'],
     paused: data.has('paused'),
+    rules: { toggled: { ...current.rules.toggled, ...toggled }, custom: parseRules(String(data.get('custom'))) },
   };
 
   return { settings, autostart: data.has('autostart') };
@@ -33,10 +42,10 @@ const read = (form: HTMLFormElement) => {
 
 /** Everything the user can choose. */
 export const SettingsForm = (props: SettingsFormProps) => {
-  const { settings, autostart, roots, pins, error, onSave, onChoose, onUnpin, onBack } = props;
+  const { settings, ecosystems, autostart, roots, pins, error, onSave, onChoose, onUnpin, onBack } = props;
   const submit = on('submit', (event) => {
     event.preventDefault();
-    const chosen = read(event.target as HTMLFormElement);
+    const chosen = read(event.target as HTMLFormElement, settings, ecosystems);
     onSave(chosen.settings, chosen.autostart);
   });
 
@@ -95,6 +104,8 @@ export const SettingsForm = (props: SettingsFormProps) => {
           </label>
         </div>
       </section>
+
+      ${RulesSection({ choices: ecosystems, rules: settings.rules })}
 
       <section>
         <h3>Pinned</h3>

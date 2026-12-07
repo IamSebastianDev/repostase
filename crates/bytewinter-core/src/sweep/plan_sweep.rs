@@ -3,7 +3,10 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use super::allowlist::allowlist;
+use super::ecosystem::Ecosystem;
 use super::find_artifacts::{Artifact, KeptArtifact};
+use super::rules::Rules;
 use crate::scanner::RepoStats;
 
 pub(super) const DAY: i64 = 24 * 60 * 60;
@@ -20,13 +23,17 @@ pub struct PlanConfig {
     pub pinned: HashSet<PathBuf>,
     /// Unix time each repository was last restored.
     pub restored_at: HashMap<PathBuf, i64>,
+    /// What counts as build output.
+    pub allowlist: Vec<Ecosystem>,
 }
 
 impl Default for PlanConfig {
     fn default() -> Self {
         // The defaults from the spec.
         let (pinned, restored_at) = (HashSet::new(), HashMap::new());
-        Self { stale_after_days: 90, quiet_window_secs: 10 * 60, pinned, restored_at }
+        let allowlist = allowlist(&Rules::default());
+
+        Self { stale_after_days: 90, quiet_window_secs: 10 * 60, pinned, restored_at, allowlist }
     }
 }
 

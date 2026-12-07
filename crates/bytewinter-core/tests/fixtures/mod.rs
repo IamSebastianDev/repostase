@@ -8,10 +8,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, UNIX_EPOCH};
 
+use bytewinter_core::sweep::{Ecosystem, Rules, allowlist};
 use walkdir::WalkDir;
 
 /// One day in seconds.
 pub const DAY: i64 = 24 * 60 * 60;
+
+/// The allowlist as it ships.
+pub fn shipped() -> Vec<Ecosystem> {
+    allowlist(&Rules::default())
+}
 
 /// Creates an empty git repository.
 pub fn git_repo(path: &Path) -> PathBuf {

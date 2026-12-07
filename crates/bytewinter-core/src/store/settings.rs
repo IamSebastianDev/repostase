@@ -3,6 +3,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::open_store::Store;
+use crate::sweep::Rules;
 
 /// What a scheduled run does with what it finds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,12 +27,20 @@ pub struct Settings {
     pub scan_every_hours: i64,
     pub mode: SweepMode,
     pub paused: bool,
+    /// Changes to what counts as build output.
+    pub rules: Rules,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         // The defaults from the spec: daily, and review first.
-        Self { stale_after_days: 90, scan_every_hours: 24, mode: SweepMode::Review, paused: false }
+        Self {
+            stale_after_days: 90,
+            scan_every_hours: 24,
+            mode: SweepMode::Review,
+            paused: false,
+            rules: Rules::default(),
+        }
     }
 }
 
@@ -53,6 +62,8 @@ pub fn save_settings(store: &Store, settings: &Settings) -> Result<()> {
     if settings.stale_after_days < 1 || settings.scan_every_hours < 1 {
         bail!("days and hours have to be at least 1");
     }
+
+    settings.rules.validate()?;
 
     let sql = "INSERT INTO settings (id, value) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET value = ?1";
     store.connection.execute(sql, params![serde_json::to_string(settings)?])?;

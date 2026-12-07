@@ -7,6 +7,7 @@ use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::scanner::{scan_repo, scan_roots};
 use bytewinter_core::store::{Store, open_store, pending_manifest, sweep_log, swept_repos};
 use bytewinter_core::sweep::{Plan, PlanConfig, RepoState, SweepRequest, execute_sweep, plan_sweep, repo_state};
+use fixtures::shipped;
 use fixtures::{DAY, age_files, pushed_clone, rust_project, set_mtime, symlink_dir, write_file};
 use tempfile::{TempDir, tempdir};
 
@@ -25,7 +26,7 @@ fn stale_project() -> (TempDir, PathBuf, PathBuf, Store) {
 }
 
 fn review(root: &Path) -> Plan {
-    let report = scan_roots(&[root.to_path_buf()], &Job::unattended()).expect("scan");
+    let report = scan_roots(&[root.to_path_buf()], &shipped(), &Job::unattended()).expect("scan");
 
     plan_sweep(&report.repos, &PlanConfig::default(), NOW)
 }
@@ -171,7 +172,7 @@ fn does_not_follow_symlinks_inside_build_output() {
 fn a_swept_repository_says_so_until_its_build_output_is_back() {
     let (_sandbox, root, repo, store) = stale_project();
     let state = || {
-        let stats = scan_repo(&repo).expect("scan");
+        let stats = scan_repo(&repo, &shipped()).expect("scan");
         repo_state(&stats, &PlanConfig::default(), &swept_repos(&store).expect("read"), NOW)
     };
 

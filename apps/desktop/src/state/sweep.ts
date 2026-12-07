@@ -1,4 +1,4 @@
-import type { JobProgress, Overview, RepoDetail, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, RepoDetail, RuleChoice, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -15,6 +15,7 @@ type Review = {
 /** The settings as the shell hands them over. */
 type SettingsPage = {
   readonly settings: Settings;
+  readonly ecosystems: readonly RuleChoice[];
   readonly roots: readonly string[];
   readonly pins: readonly string[];
   readonly autostart: boolean;

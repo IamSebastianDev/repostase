@@ -7,6 +7,7 @@ use bytewinter_core::overview::{Overview, load_overview, refresh_overview};
 use bytewinter_core::scanner::scan_roots;
 use bytewinter_core::store::{Store, open_store, save_roots, save_scan};
 use bytewinter_core::sweep::{PlanConfig, RepoState, SweepRequest, execute_sweep, plan_sweep};
+use fixtures::shipped;
 use fixtures::{DAY, rust_project};
 use tempfile::tempdir;
 
@@ -16,7 +17,7 @@ const NOW: i64 = 3_000_000_000;
 fn chosen_and_scanned(store: &mut Store, root: &Path) {
     let roots = [root.to_path_buf()];
     save_roots(store, &roots).expect("save roots");
-    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let report = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
     save_scan(store, &report).expect("save scan");
 }
 
@@ -41,7 +42,7 @@ fn the_dashboard_follows_what_a_sweep_changed() {
     chosen_and_scanned(&mut store, &root);
 
     let before = load_overview(&store, NOW).expect("load").expect("scanned");
-    let report = scan_roots(std::slice::from_ref(&root), &Job::unattended()).expect("scan");
+    let report = scan_roots(std::slice::from_ref(&root), &shipped(), &Job::unattended()).expect("scan");
     let plan = plan_sweep(&report.repos, &PlanConfig::default(), NOW);
     let roots: [PathBuf; 1] = [root.clone()];
     let config = PlanConfig::default();
@@ -77,7 +78,7 @@ fn a_scan_of_other_folders_does_not_take_over_the_dashboard() {
     chosen_and_scanned(&mut store, &mine);
 
     // The command line shares the database and can scan anything.
-    let report = scan_roots(std::slice::from_ref(&other), &Job::unattended()).expect("scan");
+    let report = scan_roots(std::slice::from_ref(&other), &shipped(), &Job::unattended()).expect("scan");
     save_scan(&mut store, &report).expect("save scan");
 
     let overview = load_overview(&store, NOW).expect("load").expect("scanned");

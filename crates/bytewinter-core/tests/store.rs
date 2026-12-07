@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use bytewinter_core::job::{Job, Progress};
 use bytewinter_core::scanner::scan_roots;
 use bytewinter_core::store::{load_roots, open_store, repo_detail, save_roots, save_scan, scan_history};
+use fixtures::shipped;
 use fixtures::{DAY, git_repo, rust_project, write_file};
 use tempfile::tempdir;
 
@@ -18,10 +19,10 @@ fn every_scan_is_kept_as_a_snapshot_for_the_history() {
     let roots = [root.path().to_path_buf()];
     let mut store = open_store(&root.path().join("data/bytewinter.db")).expect("open store");
 
-    let first = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let first = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
     save_scan(&mut store, &first).expect("save");
     rust_project(&root.path().join("three"), now - 50 * DAY);
-    let second = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let second = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
     save_scan(&mut store, &second).expect("save");
 
     let history = scan_history(&store, &roots).expect("history");
@@ -40,7 +41,7 @@ fn a_broken_repository_is_reported_without_sinking_the_scan() {
     let broken = root.path().join("broken");
     fs::create_dir_all(broken.join(".git")).expect("fake repository");
 
-    let report = scan_roots(&[root.path().to_path_buf()], &Job::unattended()).expect("scan");
+    let report = scan_roots(&[root.path().to_path_buf()], &shipped(), &Job::unattended()).expect("scan");
 
     let scanned: Vec<_> = report.repos.iter().map(|repo| repo.path.clone()).collect();
     let failed: Vec<_> = report.failures.iter().map(|failure| failure.path.clone()).collect();
@@ -52,7 +53,7 @@ fn a_broken_repository_is_reported_without_sinking_the_scan() {
 fn an_unavailable_root_fails_the_scan() {
     let root = tempdir().expect("tempdir");
 
-    assert!(scan_roots(&[root.path().join("Volumes/Missing")], &Job::unattended()).is_err());
+    assert!(scan_roots(&[root.path().join("Volumes/Missing")], &shipped(), &Job::unattended()).is_err());
 }
 
 #[test]
@@ -67,7 +68,7 @@ fn a_cancelled_scan_reports_nothing_rather_than_part_of_the_drive() {
     let stop = |_: Progress| cancel.store(true, Ordering::SeqCst);
     let job = Job { cancel: &cancel, on_progress: &stop };
 
-    assert!(scan_roots(&[root.path().to_path_buf()], &job).is_err());
+    assert!(scan_roots(&[root.path().to_path_buf()], &shipped(), &job).is_err());
 }
 
 #[test]
@@ -93,7 +94,7 @@ fn the_details_of_a_repository_split_its_lines_by_kind() {
     write_file(&repo.join("src/lib.rs"), "// A comment.\n\npub fn one() {}\n");
     let roots = [root.path().to_path_buf()];
     let mut store = open_store(&root.path().join("data/bytewinter.db")).expect("open store");
-    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let report = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
     save_scan(&mut store, &report).expect("save");
 
     let detail = repo_detail(&store, &report.roots, &report.repos[0].path).expect("read").expect("detail");
@@ -118,7 +119,7 @@ fn a_database_from_before_comments_were_counted_still_takes_scans() {
     assert!(status.success());
 
     let mut store = open_store(&database).expect("open store");
-    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let report = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
 
     save_scan(&mut store, &report).expect("save");
 }

@@ -10,6 +10,7 @@ use super::repo_stats::RepoStats;
 use super::scan_repo::scan_repo;
 use crate::clock::unix_now;
 use crate::job::{Job, Progress};
+use crate::sweep::Ecosystem;
 
 /// A repository that could not be scanned.
 #[derive(Serialize)]
@@ -35,7 +36,7 @@ impl ScanReport {
 }
 
 /// Scans every repository below the roots, in parallel.
-pub fn scan_roots(roots: &[PathBuf], job: &Job) -> Result<ScanReport> {
+pub fn scan_roots(roots: &[PathBuf], allowlist: &[Ecosystem], job: &Job) -> Result<ScanReport> {
     // An unavailable root fails the whole scan (the `?`): a missing volume has to
     // look like an error, never like a drive that holds no repositories anymore.
     let mut paths = Vec::new();
@@ -55,7 +56,7 @@ pub fn scan_roots(roots: &[PathBuf], job: &Job) -> Result<ScanReport> {
             return None;
         }
 
-        let outcome = scan_or_report(path);
+        let outcome = scan_or_report(path, allowlist);
         let done = finished.fetch_add(1, Ordering::SeqCst) + 1;
         (job.on_progress)(Progress { done, total, path });
         Some(outcome)
@@ -86,7 +87,7 @@ pub fn scan_roots(roots: &[PathBuf], job: &Job) -> Result<ScanReport> {
 }
 
 /// Scans one repository, attaching its path to any error.
-fn scan_or_report(path: &Path) -> Result<RepoStats, ScanFailure> {
+fn scan_or_report(path: &Path, allowlist: &[Ecosystem]) -> Result<RepoStats, ScanFailure> {
     // `{error:#}` prints the whole chain of causes, not just the outermost one.
-    scan_repo(path).map_err(|error| ScanFailure { path: path.to_path_buf(), error: format!("{error:#}") })
+    scan_repo(path, allowlist).map_err(|error| ScanFailure { path: path.to_path_buf(), error: format!("{error:#}") })
 }

@@ -7,8 +7,10 @@ use bytewinter_core::scanner::scan_roots;
 use bytewinter_core::schedule::{is_due, next_run};
 use bytewinter_core::store::{Settings, Store, load_settings, open_store, save_roots, save_scan};
 use bytewinter_core::store::{save_settings, set_pinned};
-use bytewinter_core::sweep::{PrepareRequest, SkipReason, SweepRequest, execute_sweep, prepare_sweep};
-use fixtures::rust_project;
+use bytewinter_core::sweep::prepare_sweep;
+use bytewinter_core::sweep::{CustomRule, PrepareRequest, Rules, SkipReason, SweepRequest, execute_sweep};
+use fixtures::shipped;
+use fixtures::{age_files, rust_project, write_file};
 use tempfile::{TempDir, tempdir};
 
 // Long ago for the real clock the planning reads.
@@ -98,7 +100,7 @@ fn the_schedule_starts_with_the_first_scan_and_stops_when_paused() {
     save_roots(&store, &roots).expect("roots");
     assert_eq!(next_run(&store).expect("next"), None);
 
-    let report = scan_roots(&roots, &Job::unattended()).expect("scan");
+    let report = scan_roots(&roots, &shipped(), &Job::unattended()).expect("scan");
     save_scan(&mut store, &report).expect("save");
     let due = report.scanned_at + 24 * 60 * 60;
     assert_eq!(next_run(&store).expect("next"), Some(due));
@@ -111,4 +113,45 @@ fn the_schedule_starts_with_the_first_scan_and_stops_when_paused() {
 
     save_settings(&store, &Settings { paused: true, ..Settings::default() }).expect("save");
     assert_eq!(next_run(&store).expect("next"), None);
+}
+
+/// The folders a sweep would remove with these rules, relative to the repository.
+fn planned_folders(root: &Path, database: &Path, rules: Rules) -> Vec<PathBuf> {
+    let store = open(database);
+    save_settings(&store, &Settings { rules, ..Settings::default() }).expect("save");
+
+    let roots = [root.to_path_buf()];
+    let job = Job::unattended();
+    let request = PrepareRequest { roots: &roots, store_path: database, stale_after_days: None, job: &job };
+    let plan = prepare_sweep(&request).expect("prepare").plan;
+
+    plan.items.iter().flat_map(|item| item.artifacts.iter().map(|artifact| artifact.path.clone())).collect()
+}
+
+#[test]
+fn the_allowlist_follows_the_settings() {
+    let (_sandbox, root, repo, database) = stale_project();
+    write_file(&repo.join(".gitignore"), "target/\n_build/\n");
+    write_file(&repo.join("mix.exs"), "");
+    write_file(&repo.join("_build/app.beam"), "compiled");
+    age_files(&repo, LAST_WORK);
+
+    let custom = vec![CustomRule { directory: "_build".into(), marker: "mix.exs".into() }];
+    let toggled = [("Rust".to_owned(), false)].into();
+
+    assert_eq!(planned_folders(&root, &database, Rules::default()), [PathBuf::from("target")]);
+    assert_eq!(planned_folders(&root, &database, Rules { toggled, custom }), [PathBuf::from("_build")]);
+}
+
+#[test]
+fn a_rule_that_names_a_path_is_refused() {
+    let sandbox = tempdir().expect("tempdir");
+    let store = open(&sandbox.path().join("bytewinter.db"));
+
+    for directory in ["", "..", ".git", "src/generated"] {
+        let custom = vec![CustomRule { directory: directory.into(), marker: "Makefile".into() }];
+        let settings = Settings { rules: Rules { custom, ..Rules::default() }, ..Settings::default() };
+
+        assert!(save_settings(&store, &settings).is_err(), "{directory:?} was accepted");
+    }
 }

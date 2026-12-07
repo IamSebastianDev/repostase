@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use anyhow::{Result, bail};
 use serde::Serialize;
 
-use super::ecosystem::ALLOWLIST;
 use super::find_artifacts::Artifact;
 use super::is_safe_to_delete::is_safe_to_delete;
 use super::plan_sweep::{Plan, PlanConfig, PlanItem, SkipReason, plan_sweep};
@@ -98,7 +97,7 @@ fn sweep_repo(
     // is built from (profiles, lockfiles) may no longer be there.
     let manifest = Manifest {
         artifacts: targets.iter().map(to_manifest_artifact).collect(),
-        steps: rebuild_steps(&item.path, &targets, &ALLOWLIST),
+        steps: rebuild_steps(&item.path, &targets, &request.config.allowlist),
     };
     save_manifest(store, sweep_id, &item.path, &manifest)?;
 
@@ -125,7 +124,7 @@ fn sweep_repo(
 fn confirm_targets(item: &PlanItem, request: &SweepRequest) -> Result<Vec<Artifact>> {
     // Scanning and planning again means every invariant is checked by the same code
     // that built the plan, against the disk as it is at this moment.
-    let fresh = scan_repo(&item.path)?;
+    let fresh = scan_repo(&item.path, &request.config.allowlist)?;
     let current = plan_sweep(std::slice::from_ref(&fresh), request.config, request.now);
 
     if let Some(skipped) = current.skipped.first() {
@@ -157,5 +156,5 @@ fn describe(reason: SkipReason) -> &'static str {
 
 /// Converts an artifact into its manifest record.
 fn to_manifest_artifact(artifact: &Artifact) -> ManifestArtifact {
-    ManifestArtifact { path: artifact.path.clone(), ecosystem: artifact.ecosystem.to_owned(), bytes: artifact.bytes }
+    ManifestArtifact { path: artifact.path.clone(), ecosystem: artifact.ecosystem.clone(), bytes: artifact.bytes }
 }

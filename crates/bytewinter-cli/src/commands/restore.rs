@@ -6,6 +6,7 @@ use bytewinter_core::clock::unix_now;
 use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, rebuild_repo};
 use bytewinter_core::scanner::{resolve_paths, scan_repo};
 use bytewinter_core::store::{default_store_path, open_store};
+use bytewinter_core::sweep::load_plan_config;
 
 use super::cancel_on_interrupt::cancel_on_interrupt;
 use crate::format::format_bytes;
@@ -33,7 +34,8 @@ pub fn restore(repo: PathBuf, db: Option<PathBuf>) -> Result<()> {
     }
 
     // A fresh look at the repository shows what the rebuild brought back.
-    let rebuilt = format_bytes(scan_repo(&repo)?.sizes.regenerable);
+    let allowlist = load_plan_config(&store)?.allowlist;
+    let rebuilt = format_bytes(scan_repo(&repo, &allowlist)?.sizes.regenerable);
     println!("Restored {} in {seconds}s, {rebuilt} of build output", repo.display());
     Ok(())
 }

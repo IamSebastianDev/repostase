@@ -10,7 +10,8 @@ use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, RebuildStep, StepR
 use bytewinter_core::rebuild::{rebuild_repo, rebuild_steps, run_step};
 use bytewinter_core::scanner::scan_repo;
 use bytewinter_core::store::{Store, open_store, pending_manifest, restore_times};
-use bytewinter_core::sweep::{ALLOWLIST, Artifact, PlanConfig, SweepRequest, execute_sweep, plan_sweep};
+use bytewinter_core::sweep::{Artifact, PlanConfig, SweepRequest, execute_sweep, plan_sweep};
+use fixtures::shipped;
 use fixtures::{DAY, rust_project, write_file};
 use tempfile::{TempDir, tempdir};
 
@@ -22,7 +23,7 @@ fn swept_project() -> (TempDir, PathBuf, Store) {
     let repo = rust_project(&sandbox.path().join("repos/app"), NOW - 200 * DAY);
     let store = open_store(&sandbox.path().join("data/bytewinter.db")).expect("open store");
     let config = PlanConfig::default();
-    let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &config, NOW);
+    let plan = plan_sweep(&[scan_repo(&repo, &shipped()).expect("scan")], &config, NOW);
 
     let roots = [sandbox.path().join("repos")];
     let job = Job::unattended();
@@ -39,8 +40,8 @@ fn restore(store: &Store, repo: &Path) -> anyhow::Result<RebuildStatus> {
     rebuild_repo(store, &RebuildRequest { repo, cancel: &cancel, search_path: None, now: NOW }, &mut |_| {})
 }
 
-fn artifact(path: &str, ecosystem: &'static str) -> Artifact {
-    Artifact { path: path.into(), ecosystem, bytes: 0, newest_mtime: None }
+fn artifact(path: &str, ecosystem: &str) -> Artifact {
+    Artifact { path: path.into(), ecosystem: ecosystem.to_owned(), bytes: 0, newest_mtime: None }
 }
 
 #[test]
@@ -56,7 +57,7 @@ fn restore_rebuilds_the_project_and_keeps_it_from_being_swept_right_again() {
     // No tracked file changed, yet the next day's sweep leaves the restore alone.
     let restored_at = restore_times(&store).expect("times");
     let config = PlanConfig { restored_at, ..PlanConfig::default() };
-    let plan = plan_sweep(&[scan_repo(&repo).expect("scan")], &config, NOW + DAY);
+    let plan = plan_sweep(&[scan_repo(&repo, &shipped()).expect("scan")], &config, NOW + DAY);
     assert!(plan.items.is_empty());
     assert_eq!(plan.active.len(), 1);
 }
@@ -94,7 +95,7 @@ fn restore_installs_with_the_package_manager_the_project_uses() {
     write_file(&repo.path().join("pnpm-lock.yaml"), "");
     let artifacts = [artifact("node_modules", "Node"), artifact("packages/web/node_modules", "Node")];
 
-    let steps = rebuild_steps(repo.path(), &artifacts, &ALLOWLIST);
+    let steps = rebuild_steps(repo.path(), &artifacts, &shipped());
 
     // One install at the workspace root covers both folders.
     let install = RebuildStep::new(Path::new(""), "pnpm", &["install", "--frozen-lockfile"]);
@@ -106,7 +107,7 @@ fn restore_builds_the_cargo_profiles_that_were_there() {
     let repo = tempdir().expect("tempdir");
     write_file(&repo.path().join("target/release/demo"), "");
 
-    let steps = rebuild_steps(repo.path(), &[artifact("target", "Rust")], &ALLOWLIST);
+    let steps = rebuild_steps(repo.path(), &[artifact("target", "Rust")], &shipped());
 
     assert_eq!(steps, [RebuildStep::new(Path::new(""), "cargo", &["build", "--release"])]);
 }

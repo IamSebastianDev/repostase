@@ -6,7 +6,7 @@ use bytewinter_core::clock::unix_now;
 use bytewinter_core::job::Job;
 use bytewinter_core::scanner::{RepoStats, ScanReport, resolve_paths, scan_roots};
 use bytewinter_core::store::{default_store_path, open_store, save_scan, swept_repos};
-use bytewinter_core::sweep::{PlanConfig, RepoState, load_plan_config, repo_state};
+use bytewinter_core::sweep::{PlanConfig, RepoState, load_plan_config, repo_state, stored_plan_config};
 
 use super::print_failures::print_failures;
 use crate::format::{format_age, format_bytes};
@@ -19,7 +19,8 @@ pub fn scan(roots: &[PathBuf], db: Option<PathBuf>) -> Result<()> {
 
     // We scan before opening the database: if a root is unavailable we stop here and
     // leave no trace.
-    let report = scan_roots(&resolve_paths(roots)?, &Job::unattended())?;
+    let allowlist = stored_plan_config(&store_path)?.allowlist;
+    let report = scan_roots(&resolve_paths(roots)?, &allowlist, &Job::unattended())?;
     let mut store = open_store(&store_path)?;
     save_scan(&mut store, &report)?;
 

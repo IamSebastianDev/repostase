@@ -45,6 +45,18 @@
     @apply flex items-center gap-2;
   }
 
+  & .rules {
+    @apply m-0 flex list-none flex-col gap-1.5 p-0;
+  }
+
+  & textarea {
+    @apply bg-sunken border-line-strong text-ink mt-1.5 block w-full resize-y rounded-md border px-2 py-1 font-mono text-xs;
+
+    &:user-invalid {
+      @apply border-warning;
+    }
+  }
+
   & .pins {
     @apply m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-auto overscroll-none p-0;
 

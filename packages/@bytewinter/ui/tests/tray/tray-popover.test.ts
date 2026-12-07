@@ -7,7 +7,13 @@ afterEach(() => document.body.replaceChildren());
 
 const nothing = () => {};
 const schedule = {
-  settings: { staleAfterDays: 90, scanEveryHours: 24, mode: 'review' as const, paused: false },
+  settings: {
+    staleAfterDays: 90,
+    scanEveryHours: 24,
+    mode: 'review' as const,
+    paused: false,
+    rules: { toggled: {}, custom: [] },
+  },
   nextRun: overview.scannedAt + 3 * 60 * 60 + 12 * 60,
 };
 
