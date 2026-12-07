@@ -7,7 +7,7 @@ import { overview } from '../fixtures/overview.js';
 afterEach(() => document.body.replaceChildren());
 
 const nothing = () => {};
-const actions = { onOpen: nothing, onSweep: nothing, onRestore: nothing, onPin: nothing };
+const actions = { onOpen: nothing, onSweep: nothing, onRestore: nothing, onPin: nothing, onDelete: nothing };
 const rust = { name: 'Rust', files: 30, lines: 900, comments: 120, blanks: 80 };
 const toml = { name: 'TOML', files: 10, lines: 300, comments: 5, blanks: 20 };
 const detail: RepoDetail = {

@@ -24,7 +24,9 @@ const show = (shown = overview) => {
   const swept = Promise.withResolvers<string>();
   const restored = Promise.withResolvers<string>();
   const opened = Promise.withResolvers<string>();
-  const actions = { onOpen: opened.resolve, onSweep: swept.resolve, onRestore: restored.resolve, onPin: nothing };
+  const deleted = Promise.withResolvers<string>();
+  const rowActions = { onOpen: opened.resolve, onSweep: swept.resolve, onRestore: restored.resolve };
+  const actions = { ...rowActions, onPin: nothing, onDelete: deleted.resolve };
   const props = { overview: shown, now: overview.scannedAt, error: null, actions };
   mount(
     () => Dashboard({ ...props, onSettings: nothing, onRescan: nothing, onReview: nothing, onGrantAccess: nothing }),
@@ -33,7 +35,9 @@ const show = (shown = overview) => {
     },
   );
 
-  return { swept: swept.promise, restored: restored.promise, opened: opened.promise };
+  const asked = { swept: swept.promise, restored: restored.promise, opened: opened.promise };
+
+  return { ...asked, deleted: deleted.promise };
 };
 
 const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[data-repo="${repo}"] .row-action`);
@@ -157,4 +161,12 @@ test('the build output chart leads to a repository', async () => {
   document.querySelector<HTMLButtonElement>('[data-part="output"] [data-entry="atlas"]')!.click();
 
   expect(await opened).toBe('/code/atlas');
+});
+
+test('a repository can be asked to be deleted from its row', async () => {
+  const { deleted } = show();
+
+  document.querySelector<HTMLButtonElement>('[data-repo="/code/ember"] [data-part="delete"]')!.click();
+
+  expect(await deleted).toBe('/code/ember');
 });

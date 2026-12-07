@@ -1,4 +1,5 @@
 import { html, on } from '@grainular/nord';
+import { Icon } from '../rail/icon.component.js';
 import type { OverviewRepo, RepoState } from './overview.js';
 import type { RowActions } from './row-actions.js';
 
@@ -30,7 +31,22 @@ const StateAction = ({ repo, actions }: RowActionProps) => {
   `;
 };
 
-/** What can be done with a repository: what its state allows, and pinning. */
+// Pinned repositories are never touched, so they get no way to delete them. The
+// button keeps its place so the others line up.
+const Delete = ({ repo, actions }: RowActionProps) => html`
+  <button
+    type="button"
+    class="delete"
+    data-part="delete"
+    title="Delete repository…"
+    disabled="${repo.state === 'pinned'}"
+    ${on('click', () => actions.onDelete(repo.path))}
+  >
+    ${Icon('trash')}
+  </button>
+`;
+
+/** What can be done with a repository: what its state allows, pinning and deleting. */
 export const RowAction = ({ repo, actions }: RowActionProps) => {
   const pinned = repo.state === 'pinned';
 
@@ -40,6 +56,7 @@ export const RowAction = ({ repo, actions }: RowActionProps) => {
       <button type="button" class="pin" ${on('click', () => actions.onPin(repo.path, !pinned))}>
         ${pinned ? 'Unpin' : 'Pin'}
       </button>
+      ${Delete({ repo, actions })}
     </div>
   `;
 };

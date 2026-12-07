@@ -9,6 +9,7 @@ pub mod git;
 pub mod job;
 pub mod overview;
 pub mod rebuild;
+pub mod removal;
 pub mod scanner;
 pub mod schedule;
 pub mod size;

@@ -15,9 +15,9 @@ Mockups (sample data): https://claude.ai/artifact/HHjaBvJxypJEJeeqhwXS2g
 
 **v1 (tier 1 only):** scan, statistics, sweep regenerable artifacts, rebuild on demand, menu bar UI, scheduled sweeps.
 
-**Not in v1:** deleting or archiving whole repos ("dehydrate": snapshot refs, bundles, clone-and-restore). The data model should leave room for it; see §10.
+**Not in v1:** archiving whole repos ("dehydrate": snapshot refs, bundles, clone-and-restore). The data model should leave room for it; see §10. A repository can be deleted by hand, without a way back (§6a).
 
-**Non-goals:** touching tracked files, uncommitted changes, or ignored files the app does not recognise (e.g. `.env`). Cross-platform support: the app is **macOS only**.
+**Non-goals** for a sweep: touching tracked files, uncommitted changes, or ignored files the app does not recognise (e.g. `.env`). Cross-platform support: the app is **macOS only**.
 
 ## 3. Core concepts
 
@@ -60,7 +60,7 @@ Each row can be switched off in the settings, and the user can add rules of thei
 
 1. Only delete a path that `git check-ignore` confirms is ignored **and** contains no tracked files (`git ls-files` empty under it).
 2. Only delete directories on the allowlist, next to their marker.
-3. Never follow symlinks. Never resolve outside the repo root. Never delete a repo root, its `.git`, or the scan root. A repository cloned inside an artifact directory goes with it only if it holds no local-only work (uncommitted or untracked files, a stash, unpushed commits). Otherwise, or if git cannot tell, the directory is kept and the plan says why.
+3. Never follow symlinks. Never resolve outside the repo root. A sweep never deletes a repo root, its `.git`, or the scan root. A repository cloned inside an artifact directory goes with it only if it holds no local-only work (uncommitted or untracked files, a stash, unpushed commits). Otherwise, or if git cannot tell, the directory is kept and the plan says why.
 4. Skip a repo if it is pinned, or any file inside an artifact directory was modified in the last 10 minutes (build or install likely running). A repo more recent than the threshold is never swept unattended: only when the user picks it in the review.
 5. Dirty repos may be swept (only ignored artifacts are removed), but uncommitted files are shown as "kept" in the review screen.
 6. Dry-run is the default mode; every real sweep is preceded by a computed plan, and every sweep is logged (repo, path, bytes, time).
@@ -76,6 +76,16 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 - Shows elapsed time. Rebuilds can be slow, which is the trade-off of tier 1.
 - On success the repo returns to Active and its sizes are rescanned.
 
+## 6a. Deleting a repository
+
+An `rm -rf` of one repository, only on request: never scheduled, not in the CLI.
+
+- Before confirming, list what would be lost for good: uncommitted files, unpushed commits, stashes, a missing remote, ignored files that are not build output, work in repositories inside, and worktrees elsewhere that depend on it. If anything is listed, it has to be accepted separately.
+- Refused: pinned repositories (and ones containing or inside one), a scan folder or a folder containing one, anything outside the scan folders or unknown to the last scan, symlinks.
+- Refused before anything is touched if any part cannot be removed (permissions, locked files).
+- Everything is checked again on confirmation. If what would be lost has changed, nothing is deleted.
+- Permanent, not Trash. Logged in History.
+
 ## 7. Scheduler
 
 - Runs inside the app process; the app starts at login (macOS login item / LaunchAgent via the Tauri autostart plugin).
@@ -90,7 +100,7 @@ Before deleting, store per repo: which artifact dirs existed, their sizes, and w
 2. **Dashboard:** laid out as a desktop tool in the manner of [DevToys](https://github.com/DevToys-app/DevToys), light and dark following the system, in cold blue-greys after Nord.
    - Navigation pane on the left, open with labels or folded to icons: search, Overview, all repositories, one per state, History, Settings.
    - Overview, shown first: scan folders and time, Rescan, the sweep button, and ring charts of disk space (stale build output, active build output, other ignored, `.git`, source), repository states, build output by repository and languages by LOC, each with a legend that leads on.
-   - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore and Pin, with the sweep button above and the disk space bar below.
+   - Repository table: name, state, kind, lines, last activity, build output, size, Sweep/Restore, Pin and Delete, with the sweep button above and the disk space bar below.
    - History: every sweep with the folders it removed.
    - Repository details, opened from its name: code, comment and blank lines, files, commits, branches, uncommitted and unpushed work, languages, disk usage and every build output folder; Show in Finder and Open in editor.
 3. **Sweep review (dry run):** stale repos (checked) and active repos (unchecked) in two tabs, with exactly which folders go and how large they are; uncommitted files marked as kept; pinned and building repos listed as skipped; confirm button shows the total.

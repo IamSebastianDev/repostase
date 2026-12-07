@@ -4,6 +4,8 @@ export type { Sizes, SweepTotal, SweptFolder } from './dashboard/overview.js';
 export type { RowActions } from './dashboard/row-actions.js';
 export type { DetailArtifact, DetailLanguage, RepoDetail } from './detail/repo-detail.js';
 export { RepoDetailView } from './detail/repo-detail.component.js';
+export { DeleteReview } from './removal/delete-review.component.js';
+export type { Loss, RemovalPreview } from './removal/removal-preview.js';
 export { RestoreLog } from './restore/restore-log.component.js';
 export type { CustomRule, RuleChoice, Rules, Settings } from './settings/settings.js';
 export { SettingsForm } from './settings/settings-form.component.js';

@@ -1,4 +1,5 @@
-import type { JobProgress, Overview, RepoDetail, RuleChoice, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, RemovalPreview, RepoDetail } from '@bytewinter/ui';
+import type { RuleChoice, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -43,7 +44,9 @@ export type View =
   | { readonly name: 'review'; readonly review: Review; readonly checkActive: boolean }
   | { readonly name: 'sweeping' }
   | { readonly name: 'restoring'; readonly repo: string }
-  | { readonly name: 'done'; readonly result: SweepResult };
+  | { readonly name: 'done'; readonly result: SweepResult }
+  | { readonly name: 'delete'; readonly preview: RemovalPreview }
+  | { readonly name: 'waiting'; readonly title: string };
 
 const view = grain<View>({ name: 'start', roots: [], error: null });
 const progress = grain<JobProgress | null>(null);
@@ -96,6 +99,20 @@ const restore = (repo: string) => {
   view.set({ name: 'restoring', repo });
   void restoreJob.run(repo);
 };
+
+// Looking through a large repository takes a moment, and so does deleting it.
+const reviewDelete = (repo: string) =>
+  orHome(async () => {
+    view.set({ name: 'waiting', title: 'Checking the repository' });
+    view.set({ name: 'delete', preview: await invoke<RemovalPreview>('review_delete', { repo }) });
+  })();
+
+// The shell deletes the repository it last previewed, so no path is passed.
+const confirmDelete = orHome(async () => {
+  view.set({ name: 'waiting', title: 'Deleting' });
+  await invoke('confirm_delete');
+  await showHome();
+});
 
 const showSettings = async (error: string | null = null) => {
   const page = await invoke<SettingsPage>('get_settings');
@@ -179,6 +196,8 @@ export const sweepFlow = {
   review: () => void review(),
   sweepRepo: (repo: string) => void review(repo),
   restore,
+  reviewDelete: (repo: string) => void reviewDelete(repo),
+  confirmDelete: () => void confirmDelete(),
   openSettings: () => void openSettings(),
   saveSettings,
   addFolder: () => void changeFolders(() => invoke('add_root')),

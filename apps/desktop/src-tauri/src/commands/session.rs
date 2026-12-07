@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use anyhow::{Result, anyhow};
+use bytewinter_core::removal::RemovalPreview;
 use bytewinter_core::sweep::PreparedSweep;
 
 /// What the app remembers between two commands.
@@ -11,6 +12,8 @@ pub struct Session {
     // out of it, so it can never ask for a path that was not planned.
     /// The sweep waiting to be confirmed.
     pub reviewed: Mutex<Option<PreparedSweep>>,
+    /// The repository waiting to be deleted.
+    pub removal: Mutex<Option<RemovalPreview>>,
     /// Set to stop the running job.
     pub cancel: AtomicBool,
     running: Mutex<()>,

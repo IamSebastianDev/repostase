@@ -95,4 +95,12 @@
   & .pin {
     @apply text-muted w-12 border-transparent bg-transparent;
   }
+
+  & .delete {
+    @apply text-muted hover:text-warning hover:bg-well grid size-6 place-items-center rounded-md border-0 bg-transparent p-0;
+
+    &:disabled {
+      @apply invisible;
+    }
+  }
 }

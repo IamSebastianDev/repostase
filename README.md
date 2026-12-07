@@ -13,12 +13,13 @@ A macOS menu bar app that finds the git repositories in your folders, shows what
 - Sweeps stale repositories after a review, or on a schedule. Active ones only when you select them.
 - Rebuilds a swept repository with the commands its toolchain uses.
 - Rust, Node, Python, Swift and Gradle are built in. `dist`, `build`, CMake and your own folders can be added in the settings.
-- A history of what every sweep removed.
+- Deletes a whole repository on request, after showing what exists only on your Mac.
+- A history of what was removed.
 - The same engine as a command line tool.
 
 ## What it deletes
 
-Deletion is permanent. A folder is deleted only if all of this is true:
+Deletion is permanent. A sweep deletes a folder only if all of this is true:
 
 - It is on the allowlist and sits next to its marker file, such as `target/` next to `Cargo.toml`.
 - Git ignores it and it contains no tracked files.
@@ -26,6 +27,8 @@ Deletion is permanent. A folder is deleted only if all of this is true:
 - Any repository cloned inside it has no uncommitted files, stashes or unpushed commits.
 
 Pinned repositories and ones that are building are skipped. The settings change which folders count, not these checks. See [SPEC.md](SPEC.md#5-sweep-engine).
+
+Deleting a whole repository is a separate action that you start yourself. It removes everything, including uncommitted work, after listing it. See [SPEC.md](SPEC.md#6a-deleting-a-repository).
 
 ## Install
 

@@ -15,6 +15,14 @@
     }
   }
 
+  &[data-variant='danger'] {
+    @apply bg-warning text-primary-ink border-transparent font-medium;
+
+    &:hover:not(:disabled) {
+      @apply bg-warning brightness-110;
+    }
+  }
+
   &:disabled {
     @apply opacity-40;
   }

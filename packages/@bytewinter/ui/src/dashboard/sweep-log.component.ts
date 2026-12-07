@@ -12,16 +12,20 @@ type SweepLogProps = {
   readonly roots: readonly string[];
 };
 
-const Sweep = ({ sweptAt, bytes, folders }: SweepTotal, roots: readonly string[]) => {
-  const repos = new Set(folders.map((folder) => folder.repo)).size;
+// An empty path stands for a repository that was deleted as a whole.
+const summary = (folders: SweepTotal['folders']) => {
+  const repos = counted(new Set(folders.map((folder) => folder.repo)).size, 'repository', 'repositories');
+  if (folders.every((folder) => folder.path === '')) return `Deleted ${repos}`;
 
+  return `${counted(folders.length, 'folder', 'folders')} in ${repos}`;
+};
+
+const Sweep = ({ sweptAt, bytes, folders }: SweepTotal, roots: readonly string[]) => {
   return html`
     <details>
       <summary>
         <span class="flex-1">${date.format(sweptAt * 1000)}</span>
-        <span class="text-muted">
-          ${counted(folders.length, 'folder', 'folders')} in ${counted(repos, 'repository', 'repositories')}
-        </span>
+        <span class="text-muted">${summary(folders)}</span>
         <span class="w-20 text-right tabular-nums">${formatBytes(bytes)}</span>
       </summary>
       <ul>
@@ -29,7 +33,9 @@ const Sweep = ({ sweptAt, bytes, folders }: SweepTotal, roots: readonly string[]
           (folder) =>
             html`<li>
               <span class="shrink-0">${locate(folder.repo, roots).name}</span>
-              <span class="text-muted min-w-0 flex-1 truncate font-mono text-xs">${folder.path}/</span>
+              <span class="text-muted min-w-0 flex-1 truncate font-mono text-xs">
+                ${folder.path ? `${folder.path}/` : 'whole repository'}
+              </span>
               <span class="w-20 text-right tabular-nums">${formatBytes(folder.bytes)}</span>
             </li>`,
         )}

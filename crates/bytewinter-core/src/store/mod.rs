@@ -1,6 +1,7 @@
 //! Persistence in SQLite.
 
 mod default_store_path;
+mod forget_repo;
 mod latest_scan;
 mod manifests;
 mod open_store;
@@ -15,6 +16,7 @@ mod sweep_history;
 mod sweep_log;
 
 pub use default_store_path::default_store_path;
+pub use forget_repo::forget_repo;
 pub use latest_scan::{StoredLanguage, StoredRepo, StoredScan, latest_scan};
 pub use manifests::{
     Manifest, ManifestArtifact, mark_restored, pending_manifest, restore_times, save_manifest, swept_repos,

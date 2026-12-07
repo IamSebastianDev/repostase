@@ -72,4 +72,12 @@
   & .pin {
     @apply border-line-strong bg-card text-ink hover:bg-selection h-7 rounded-md border px-3 text-sm;
   }
+
+  & .delete {
+    @apply border-line-strong bg-card text-muted hover:text-warning hover:bg-selection grid size-7 place-items-center rounded-md border p-0;
+
+    &:disabled {
+      @apply invisible;
+    }
+  }
 }

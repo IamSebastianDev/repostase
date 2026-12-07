@@ -35,6 +35,8 @@ fn main() -> tauri::Result<()> {
         plan_sweep,
         run_sweep,
         restore,
+        review_delete,
+        confirm_delete,
         sweep_now,
         open_dashboard,
         get_settings,

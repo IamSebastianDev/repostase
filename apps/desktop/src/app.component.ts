@@ -1,5 +1,5 @@
-import { Dashboard, JobStatus, RepoDetailView, RestoreLog, SettingsForm, SweepReview } from '@bytewinter/ui';
-import { SweepSummary, WindowFrame, Workspace } from '@bytewinter/ui';
+import { Dashboard, DeleteReview, JobStatus, Panel, RepoDetailView, RestoreLog, SettingsForm } from '@bytewinter/ui';
+import { SweepReview, SweepSummary, WindowFrame, Workspace } from '@bytewinter/ui';
 import { derived } from '@grainular/grains';
 import { $render, html, type ComponentFragment } from '@grainular/nord';
 import { restoreJob } from './state/restore.js';
@@ -10,7 +10,8 @@ import { Start } from './views/start.component.js';
 const { progress, chooseFolder, review, rescan, sweep, sweepRepo, restore, stop, back } = sweepFlow;
 const { openRepo, openSettings, saveSettings, addFolder, removeFolder, pin, unpin, grantAccess, reveal, edit } =
   sweepFlow;
-const actions = { onOpen: openRepo, onSweep: sweepRepo, onRestore: restore, onPin: pin };
+const { reviewDelete, confirmDelete } = sweepFlow;
+const actions = { onOpen: openRepo, onSweep: sweepRepo, onRestore: restore, onPin: pin, onDelete: reviewDelete };
 const folderActions = { onAddFolder: addFolder, onRemoveFolder: removeFolder };
 const settingsActions = { ...folderActions, onSave: saveSettings, onUnpin: unpin, onBack: back };
 
@@ -44,6 +45,8 @@ const views: Views = {
   sweeping: () => JobStatus({ title: 'Sweeping', progress, stopLabel: 'Stop after current', onStop: stop }),
   restoring: ({ repo }) => RestoreLog({ ...restoreJob, repo, onStop: stop, onDone: back }),
   done: ({ result }) => SweepSummary({ result, onDone: back }),
+  delete: ({ preview }) => DeleteReview({ preview, onCancel: back, onConfirm: confirmDelete }),
+  waiting: ({ title }) => Panel({ children: html`<p class="m-0">${title}…</p>` }),
 };
 
 // TypeScript cannot tell that the entry picked by name takes that very view.

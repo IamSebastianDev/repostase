@@ -3,6 +3,7 @@
 
 mod add_root;
 mod cancel_job;
+mod confirm_delete;
 mod describe_error;
 mod edit_repo;
 mod emit_progress;
@@ -17,6 +18,7 @@ mod remove_root;
 mod repo_detail;
 mod restore;
 mod reveal_repo;
+mod review_delete;
 mod roots;
 mod run_sweep;
 mod scan_and_plan;
@@ -29,6 +31,7 @@ mod sweep_now;
 // next to its function, hence the `*`.
 pub use add_root::*;
 pub use cancel_job::*;
+pub use confirm_delete::*;
 pub use edit_repo::*;
 pub use open_dashboard::*;
 pub use open_privacy_settings::*;
@@ -39,6 +42,7 @@ pub use remove_root::*;
 pub use repo_detail::*;
 pub use restore::*;
 pub use reveal_repo::*;
+pub use review_delete::*;
 pub use roots::*;
 pub use run_sweep::*;
 pub use scheduled_run::scheduled_run;

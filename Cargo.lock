@@ -446,6 +446,7 @@ dependencies = [
  "anyhow",
  "rayon",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
