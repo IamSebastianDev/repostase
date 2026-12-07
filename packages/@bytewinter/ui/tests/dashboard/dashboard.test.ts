@@ -5,11 +5,21 @@ import { overview } from '../fixtures/overview.js';
 
 afterEach(() => document.body.replaceChildren());
 
+const nothing = () => {};
+
+// The row actions resolve real promises, so a test can read which repository they
+// were asked to act on.
 const show = () => {
-  const nothing = () => {};
-  const props = { overview, now: overview.scannedAt, error: null, onChoose: nothing, onRescan: nothing };
-  mount(() => Dashboard({ ...props, onReview: nothing }), { to: document.body });
+  const swept = Promise.withResolvers<string>();
+  const restored = Promise.withResolvers<string>();
+  const actions = { onSweep: swept.resolve, onRestore: restored.resolve };
+  const props = { overview, now: overview.scannedAt, error: null, actions };
+  mount(() => Dashboard({ ...props, onChoose: nothing, onRescan: nothing, onReview: nothing }), { to: document.body });
+
+  return { swept: swept.promise, restored: restored.promise };
 };
+
+const button = (repo: string) => document.querySelector<HTMLButtonElement>(`[data-repo="${repo}"] button`);
 
 const text = (selector: string) => document.querySelector(selector)!.textContent.replace(/\s+/g, ' ').trim();
 
@@ -26,4 +36,15 @@ test('every repository is listed with its sizes and where it stands', () => {
   expect(text('[data-repo="/code/atlas"]')).toContain('Stale');
   expect(text('[data-repo="/code/current"]')).toContain('Active');
   expect(text('[data-repo="/code/ember"]')).toContain('Swept');
+});
+
+test('a stale repository can be swept and a swept one restored, an active one neither', async () => {
+  const { swept, restored } = show();
+
+  button('/code/atlas')!.click();
+  button('/code/ember')!.click();
+
+  expect(await swept).toBe('/code/atlas');
+  expect(await restored).toBe('/code/ember');
+  expect(button('/code/current')).toBeNull();
 });

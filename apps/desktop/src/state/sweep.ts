@@ -2,6 +2,7 @@ import type { JobProgress, Overview, SweepPlan, SweepResult } from '@bytewinter/
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { restoreJob } from './restore.js';
 
 /** A dry run as the shell hands it over. */
 type Review = {
@@ -17,6 +18,7 @@ export type View =
   | { readonly name: 'scanning' }
   | { readonly name: 'review'; readonly review: Review }
   | { readonly name: 'sweeping' }
+  | { readonly name: 'restoring'; readonly repo: string }
   | { readonly name: 'done'; readonly result: SweepResult };
 
 const view = grain<View>({ name: 'start', root: null, error: null });
@@ -41,14 +43,15 @@ const orHome = (job: () => Promise<void>) => () => job().catch((error: unknown) 
 
 // Scanning and planning are one command, so a plan is always based on what is on
 // disk right now.
-const planSweep = () => {
+const planSweep = (only: string | null = null) => {
   progress.set(null);
   view.set({ name: 'scanning' });
 
-  return invoke<Review>('plan_sweep');
+  return invoke<Review>('plan_sweep', { only });
 };
 
-const review = orHome(async () => view.set({ name: 'review', review: await planSweep() }));
+const review = (only: string | null = null) =>
+  orHome(async () => view.set({ name: 'review', review: await planSweep(only) }))();
 
 const rescan = orHome(async () => {
   await planSweep();
@@ -63,6 +66,11 @@ const sweep = (selected: string[]) =>
     const result = await invoke<SweepResult>('run_sweep', { selected });
     view.set({ name: 'done', result });
   })();
+
+const restore = (repo: string) => {
+  view.set({ name: 'restoring', repo });
+  void restoreJob.run(repo);
+};
 
 const chooseFolder = orHome(async () => {
   await invoke('choose_root');
@@ -79,6 +87,8 @@ export const sweepFlow = {
   progress,
   chooseFolder: () => void chooseFolder(),
   review: () => void review(),
+  sweepRepo: (repo: string) => void review(repo),
+  restore,
   rescan: () => void rescan(),
   sweep: (selected: string[]) => void sweep(selected),
   stop: () => void invoke('cancel_job'),

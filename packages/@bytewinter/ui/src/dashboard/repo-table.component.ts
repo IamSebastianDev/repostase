@@ -4,13 +4,15 @@ import { formatBytes } from '../shared/format-bytes.js';
 import { formatCount } from '../shared/format-count.js';
 import { splitPath } from '../shared/split-path.js';
 import type { OverviewRepo, RepoState } from './overview.js';
+import { RowAction } from './row-action.component.js';
+import type { RowActions } from './row-actions.js';
 import { SizeBar } from './size-bar.component.js';
 import { totalOf } from './summarize.js';
 import './repo-table.component.css';
 
 const stateNames: Record<RepoState, string> = { active: 'Active', stale: 'Stale', pinned: 'Pinned', swept: 'Swept' };
 
-const Row = (repo: OverviewRepo, now: number) => {
+const Row = (repo: OverviewRepo, now: number, actions: RowActions) => {
   const { folder, name } = splitPath(repo.path);
 
   return html`
@@ -28,12 +30,19 @@ const Row = (repo: OverviewRepo, now: number) => {
       <td class="font-mono">${formatCount(repo.files)}</td>
       <td class="font-mono">${formatCount(repo.lines)}</td>
       <td><span class="state" data-state="${repo.state}">${stateNames[repo.state]}</span></td>
+      <td>${RowAction({ repo, actions })}</td>
     </tr>
   `;
 };
 
+type RepoTableProps = {
+  readonly repos: readonly OverviewRepo[];
+  readonly now: number;
+  readonly actions: RowActions;
+};
+
 /** Every repository with its figures. */
-export const RepoTable = ({ repos, now }: { repos: readonly OverviewRepo[]; now: number }) => html`
+export const RepoTable = ({ repos, now, actions }: RepoTableProps) => html`
   <section class="dashboard-card repo-table" data-flush>
     <header class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <h3>Repositories</h3>
@@ -51,10 +60,11 @@ export const RepoTable = ({ repos, now }: { repos: readonly OverviewRepo[]; now:
             <th>Files</th>
             <th>LOC</th>
             <th>State</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          ${repos.map((repo) => Row(repo, now))}
+          ${repos.map((repo) => Row(repo, now, actions))}
         </tbody>
       </table>
     </div>

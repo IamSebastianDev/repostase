@@ -17,6 +17,7 @@ fn main() -> tauri::Result<()> {
         choose_root,
         plan_sweep,
         run_sweep,
+        restore,
         cancel_job
     ]);
 

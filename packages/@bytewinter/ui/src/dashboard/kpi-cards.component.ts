@@ -19,7 +19,11 @@ export const KpiCards = ({ overview, summary }: KpiCardsProps) => {
     },
     { label: 'Reclaimable', value: formatBytes(summary.sizes.regenerable), note: `${share}% of total`, accent: true },
     { label: 'Files', value: formatCount(summary.files), note: 'counted as code' },
-    { label: 'Lines of code', value: formatCount(summary.lines), note: `${languages.length} languages` },
+    {
+      label: 'Lines of code',
+      value: formatCount(summary.lines),
+      note: `${languages.length} ${languages.length === 1 ? 'language' : 'languages'}`,
+    },
   ];
 
   return html`

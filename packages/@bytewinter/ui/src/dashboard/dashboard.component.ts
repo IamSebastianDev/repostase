@@ -5,6 +5,7 @@ import { KpiCards } from './kpi-cards.component.js';
 import { LanguageList } from './language-list.component.js';
 import type { Overview } from './overview.js';
 import { RepoTable } from './repo-table.component.js';
+import type { RowActions } from './row-actions.js';
 import { SpaceBreakdown } from './space-breakdown.component.js';
 import { summarize } from './summarize.js';
 import '../shared/button.css';
@@ -17,10 +18,11 @@ type DashboardProps = {
   readonly onChoose: () => void;
   readonly onRescan: () => void;
   readonly onReview: () => void;
+  readonly actions: RowActions;
 };
 
 /** What the chosen folders hold, and the way to sweep them. */
-export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview }: DashboardProps) => {
+export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview, actions }: DashboardProps) => {
   const summary = summarize(overview);
 
   return html`
@@ -49,7 +51,7 @@ export const Dashboard = ({ overview, now, error, onChoose, onRescan, onReview }
         ${SpaceBreakdown(summary.sizes)} ${LanguageList({ languages: overview.languages, total: summary.lines })}
       </div>
 
-      ${RepoTable({ repos: overview.repos, now })}
+      ${RepoTable({ repos: overview.repos, now, actions })}
     </div>
   `;
 };

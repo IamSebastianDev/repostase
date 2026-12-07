@@ -23,6 +23,14 @@
     }
   }
 
+  & .row-action {
+    @apply border-line-strong text-ink h-8 cursor-pointer rounded-md border bg-transparent px-3.5 text-sm;
+
+    &[data-state='swept'] {
+      @apply border-accent text-accent;
+    }
+  }
+
   & .state {
     @apply bg-raised rounded-full px-2.5 py-1 text-xs;
 

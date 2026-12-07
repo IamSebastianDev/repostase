@@ -1,0 +1,20 @@
+@reference '../theme/theme.css';
+
+.restore-log {
+  @apply flex h-full flex-col gap-3 p-7;
+
+  /* Reversed, so the view stays at the newest line without any scripting. */
+  & .output {
+    @apply bg-sunken border-line flex min-h-0 flex-1 flex-col-reverse overflow-auto overscroll-none rounded-xl border p-4;
+
+    & pre {
+      @apply text-ink-soft m-0 mb-auto font-mono text-xs break-all whitespace-pre-wrap;
+    }
+  }
+
+  /* One button at a time: stop it while it runs, leave once it has ended. */
+  &:not([data-ended]) [data-part='done'],
+  &[data-ended] [data-part='stop'] {
+    @apply hidden;
+  }
+}
