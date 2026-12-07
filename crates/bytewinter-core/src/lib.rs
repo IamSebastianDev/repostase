@@ -5,6 +5,7 @@
 
 pub mod clock;
 pub mod code;
+pub mod disk;
 pub mod git;
 pub mod job;
 pub mod overview;

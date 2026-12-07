@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use anyhow::{Result, bail};
@@ -7,6 +6,7 @@ use serde::Serialize;
 use super::find_artifacts::Artifact;
 use super::is_safe_to_delete::is_safe_to_delete;
 use super::plan_sweep::{Plan, PlanConfig, PlanItem, SkipReason, plan_sweep};
+use crate::disk::remove_tree;
 use crate::job::{Job, Progress};
 use crate::rebuild::rebuild_steps;
 use crate::scanner::scan_repo;
@@ -102,11 +102,10 @@ fn sweep_repo(
     save_manifest(store, sweep_id, &item.path, &manifest)?;
 
     // Permanent deletion rather than the Trash: the content can be rebuilt, and the
-    // point is to free the space. `remove_dir_all` removes symlinks it meets
-    // without following them.
+    // point is to free the space.
     for artifact in targets {
         let path = item.path.join(&artifact.path);
-        if let Err(error) = fs::remove_dir_all(&path) {
+        if let Err(error) = remove_tree(&path) {
             outcome.refused.push(Refusal { path, reason: error.to_string() });
             continue;
         }
