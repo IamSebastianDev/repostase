@@ -16,6 +16,8 @@ export type OverviewRepo = {
   readonly sizes: Sizes;
   readonly files: number;
   readonly lines: number;
+  /** Kinds of build output found, such as "Rust". */
+  readonly ecosystems: readonly string[];
   readonly state: RepoState;
 };
 
@@ -33,4 +35,6 @@ export type Overview = {
   readonly repos: readonly OverviewRepo[];
   /** Most lines first. */
   readonly languages: readonly Language[];
+  /** Bytes freed by every sweep so far. */
+  readonly reclaimedBytes: number;
 };

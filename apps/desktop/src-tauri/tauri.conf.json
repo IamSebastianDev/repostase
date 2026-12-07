@@ -9,7 +9,29 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Bytewinter", "width": 1200, "height": 800, "decorations": false, "transparent": true }],
+    "windows": [
+      {
+        "label": "main",
+        "title": "Bytewinter",
+        "width": 1200,
+        "height": 800,
+        "decorations": false,
+        "transparent": true
+      },
+      {
+        "label": "tray",
+        "title": "Bytewinter",
+        "width": 380,
+        "height": 640,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true
+      }
+    ],
     "macOSPrivateApi": true,
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"

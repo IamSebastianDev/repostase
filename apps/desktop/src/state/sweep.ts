@@ -81,6 +81,20 @@ const back = orHome(showHome);
 
 void back();
 
+// The menu bar popover can ask for a review, or sweep on its own. Neither may pull
+// the window away from a job that is running in it.
+const idle: readonly View['name'][] = ['start', 'dashboard', 'done'];
+const whenIdle = (act: () => void) => () => void (idle.includes(view().name) && act());
+
+void listen(
+  'review-requested',
+  whenIdle(() => void review()),
+);
+void listen(
+  'overview-changed',
+  whenIdle(() => void back()),
+);
+
 /** The sweep flow: what is on screen and what can be done from there. */
 export const sweepFlow = {
   view: readonly(view),

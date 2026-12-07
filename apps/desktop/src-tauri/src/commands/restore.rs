@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
 
 use anyhow::Result;
 use bytewinter_core::clock::unix_now;
@@ -18,7 +17,7 @@ pub fn restore(app: AppHandle, session: State<Session>, repo: PathBuf) -> Result
 }
 
 fn rebuild(app: &AppHandle, session: &Session, repo: PathBuf) -> Result<bool> {
-    session.cancel.store(false, Ordering::SeqCst);
+    let _job = session.start_job()?;
     let mut store = open_store(&default_store_path()?)?;
 
     // The build tools' output goes to the window line by line.

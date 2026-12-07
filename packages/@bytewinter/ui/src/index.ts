@@ -2,6 +2,7 @@ export { Dashboard } from './dashboard/dashboard.component.js';
 export type { Language, Overview, OverviewRepo, RepoState, Sizes } from './dashboard/overview.js';
 export type { RowActions } from './dashboard/row-actions.js';
 export { RestoreLog } from './restore/restore-log.component.js';
+export { TrayPopover } from './tray/tray-popover.component.js';
 export type { JobProgress } from './job/job-progress.js';
 export { JobStatus } from './job/job-status.component.js';
 export type { SweepResult } from './result/sweep-result.js';

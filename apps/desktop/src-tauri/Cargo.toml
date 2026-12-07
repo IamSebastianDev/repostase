@@ -15,8 +15,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # `macos-private-api` is what lets a window be transparent on macOS.
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
 anyhow = "1"
 bytewinter-core = { path = "../../../crates/bytewinter-core" }
 serde_json = "1"

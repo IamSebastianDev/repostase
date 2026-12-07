@@ -1,6 +1,7 @@
-use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
+use anyhow::{Result, anyhow};
 use bytewinter_core::sweep::PreparedSweep;
 
 /// What the app remembers between two commands.
@@ -12,4 +13,17 @@ pub struct Session {
     pub reviewed: Mutex<Option<PreparedSweep>>,
     /// Set to stop the running job.
     pub cancel: AtomicBool,
+    running: Mutex<()>,
+}
+
+impl Session {
+    /// Claims the one job slot, until the returned guard is dropped.
+    pub fn start_job(&self) -> Result<MutexGuard<'_, ()>> {
+        // Two windows can ask for work. Scanning, sweeping and rebuilding at once
+        // would get in each other's way, and share one cancel switch.
+        let guard = self.running.try_lock().map_err(|_| anyhow!("another job is still running"))?;
+        self.cancel.store(false, Ordering::SeqCst);
+
+        Ok(guard)
+    }
 }
