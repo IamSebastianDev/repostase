@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
-use bytewinter_core::removal::preview_removal;
-use bytewinter_core::store::{default_store_path, open_store};
+use repostase_core::removal::preview_removal;
+use repostase_core::store::{default_store_path, open_store};
 use serde_json::Value;
 use tauri::State;
 

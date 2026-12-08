@@ -1,4 +1,4 @@
-import { Panel } from '@bytewinter/ui';
+import { Panel } from '@repostase/ui';
 import { html, on } from '@grainular/nord';
 
 type StartProps = {

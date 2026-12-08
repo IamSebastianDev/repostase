@@ -1,4 +1,4 @@
-import '@bytewinter/ui/theme.css';
+import '@repostase/ui/theme.css';
 import { mount } from '@grainular/nord';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 

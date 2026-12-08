@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, anyhow};
-use bytewinter_core::clock::unix_now;
-use bytewinter_core::removal::delete_repo;
-use bytewinter_core::store::{default_store_path, open_store};
+use repostase_core::clock::unix_now;
+use repostase_core::removal::delete_repo;
+use repostase_core::store::{default_store_path, open_store};
 use tauri::{AppHandle, Emitter, State};
 
 use super::describe_error::describe_error;

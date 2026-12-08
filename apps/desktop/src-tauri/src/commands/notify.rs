@@ -4,7 +4,7 @@ use tauri_plugin_notification::NotificationExt;
 /// Sends a macOS notification.
 pub fn notify(app: &AppHandle, body: &str) {
     // A notification that cannot be shown is no reason to fail the job it reports.
-    let _ = app.notification().builder().title("Bytewinter").body(body).show();
+    let _ = app.notification().builder().title("Repostase").body(body).show();
 }
 
 /// Sends a notification only if no window of the app has the user's attention.

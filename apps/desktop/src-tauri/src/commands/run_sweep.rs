@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow};
-use bytewinter_core::size::format_bytes;
-use bytewinter_core::sweep::SweepOutcome;
+use repostase_core::size::format_bytes;
+use repostase_core::sweep::SweepOutcome;
 use tauri::{AppHandle, State};
 
 use super::describe_error::describe_error;

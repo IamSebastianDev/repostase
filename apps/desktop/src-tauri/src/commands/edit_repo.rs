@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use bytewinter_core::store::{default_store_path, load_settings, open_store};
+use repostase_core::store::{default_store_path, load_settings, open_store};
 
 use super::describe_error::describe_error;
 

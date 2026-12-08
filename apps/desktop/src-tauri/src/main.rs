@@ -1,6 +1,6 @@
-//! The Bytewinter desktop app.
+//! The Repostase desktop app.
 //!
-//! It stays a thin shell around `bytewinter-core`: anything that decides something
+//! It stays a thin shell around `repostase-core`: anything that decides something
 //! belongs in the core, where the CLI can use it and tests can reach it.
 
 mod commands;

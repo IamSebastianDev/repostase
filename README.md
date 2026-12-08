@@ -1,4 +1,4 @@
-# Bytewinter
+# Repostase
 
 A macOS menu bar app that finds the git repositories in your folders, shows what they take up on disk, and deletes the build output (`target/`, `node_modules/`, …) of the ones you have not worked on for a while. A swept repository can be rebuilt from the app.
 
@@ -36,20 +36,20 @@ There are no downloads yet, so build it from source. You need macOS, stable Rust
 
 ```sh
 npm install
-npm run tauri build -w @bytewinter/desktop
+npm run tauri build -w @repostase/desktop
 ```
 
-The app is written to `target/release/bundle/macos/Bytewinter.app`.
+The app is written to `target/release/bundle/macos/Repostase.app`.
 
-If you scan folders that macOS protects, such as Documents or Desktop, turn on Full Disk Access for Bytewinter in System Settings.
+If you scan folders that macOS protects, such as Documents or Desktop, turn on Full Disk Access for Repostase in System Settings.
 
 ## Command line
 
 ```sh
-cargo run -p bytewinter-cli -- scan <folder>      # statistics, saved as a snapshot
-cargo run -p bytewinter-cli -- plan <folder>      # what a sweep would delete
-cargo run -p bytewinter-cli -- sweep <folder>     # the same; add --yes to delete
-cargo run -p bytewinter-cli -- restore <repo>     # rebuild a swept repository
+cargo run -p repostase-cli -- scan <folder>      # statistics, saved as a snapshot
+cargo run -p repostase-cli -- plan <folder>      # what a sweep would delete
+cargo run -p repostase-cli -- sweep <folder>     # the same; add --yes to delete
+cargo run -p repostase-cli -- restore <repo>     # rebuild a swept repository
 ```
 
 ## Principles

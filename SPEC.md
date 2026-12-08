@@ -1,4 +1,4 @@
-# Bytewinter: spec v0.1
+# Repostase: spec v0.1
 
 A macOS menu bar app that scans a drive for git repositories, reports statistics about them, and periodically removes regenerable build output (`target/`, `node_modules`, …) from repos that have gone quiet. Swept repos can be rebuilt with one click.
 
@@ -110,8 +110,8 @@ An `rm -rf` of one repository, only on request: never scheduled, not in the CLI.
 ## 9. Architecture
 
 - **Shell:** Tauri 2 (menu bar extra via the tray API, notifications, autostart). UI in webview, proposed: Nørd.
-- **Core (Rust):** scanner, stats, sweep engine, rebuild runner, scheduler, SQLite access (`rusqlite`). The core is a library crate with a thin CLI (`bytewinter scan`, `bytewinter plan`, `bytewinter sweep`) so it can be tested without the GUI.
-- **Storage:** SQLite in `~/Library/Application Support/Bytewinter/`: tables for `roots`, `repos`, `scans`, `repo_stats`, `sweeps`, `sweep_items`, `manifests`, `settings`.
+- **Core (Rust):** scanner, stats, sweep engine, rebuild runner, scheduler, SQLite access (`rusqlite`). The core is a library crate with a thin CLI (`repostase scan`, `repostase plan`, `repostase sweep`) so it can be tested without the GUI.
+- **Storage:** SQLite in `~/Library/Application Support/Repostase/`: tables for `roots`, `repos`, `scans`, `repo_stats`, `sweeps`, `sweep_items`, `manifests`, `settings`.
 - **IPC:** Tauri commands and events; long jobs (scan, sweep, rebuild) emit progress events and are cancellable.
 - **Package manager for the UI:** standard npm.
 

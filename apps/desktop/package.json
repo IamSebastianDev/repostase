@@ -1,5 +1,5 @@
 {
-  "name": "@bytewinter/desktop",
+  "name": "@repostase/desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,9 +11,9 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@bytewinter/ui": "*",
     "@grainular/grains": "^2.5.0",
     "@grainular/nord": "^2.5.0",
+    "@repostase/ui": "*",
     "@tauri-apps/api": "^2.13.0",
     "tailwindcss": "^4.3.5"
   },

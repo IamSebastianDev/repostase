@@ -1,5 +1,5 @@
-import { Dashboard, DeleteReview, JobStatus, Panel, RepoDetailView, RestoreLog, SettingsForm } from '@bytewinter/ui';
-import { SweepReview, SweepSummary, WindowFrame, Workspace } from '@bytewinter/ui';
+import { Dashboard, DeleteReview, JobStatus, Panel, RepoDetailView, RestoreLog, SettingsForm } from '@repostase/ui';
+import { SweepReview, SweepSummary, WindowFrame, Workspace } from '@repostase/ui';
 import { derived } from '@grainular/grains';
 import { $render, html, type ComponentFragment } from '@grainular/nord';
 import { restoreJob } from './state/restore.js';
@@ -55,7 +55,7 @@ const show = (view: View) => (views[view.name] as (view: View) => ComponentFragm
 /** The dashboard window. */
 export const App = () =>
   WindowFrame({
-    title: 'Bytewinter',
+    title: 'Repostase',
     controls: windowControls,
     children: html`${$render(derived(sweepFlow.view, show))}`,
   });

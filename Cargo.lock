@@ -429,47 +429,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bytewinter-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bytewinter-core",
- "clap",
- "ctrlc",
- "tempfile",
-]
-
-[[package]]
-name = "bytewinter-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "rayon",
- "rusqlite",
- "rustix",
- "serde",
- "serde_json",
- "tempfile",
- "tokei",
- "walkdir",
-]
-
-[[package]]
-name = "bytewinter-desktop"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bytewinter-core",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-notification",
- "tauri-plugin-positioner",
-]
-
-[[package]]
 name = "cairo-rs"
 version = "0.22.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3518,6 +3477,47 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "repostase-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "ctrlc",
+ "repostase-core",
+ "tempfile",
+]
+
+[[package]]
+name = "repostase-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "rayon",
+ "rusqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokei",
+ "walkdir",
+]
+
+[[package]]
+name = "repostase-desktop"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "repostase-core",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-notification",
+ "tauri-plugin-positioner",
+]
 
 [[package]]
 name = "reqwest"

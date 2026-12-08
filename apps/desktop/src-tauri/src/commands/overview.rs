@@ -1,7 +1,7 @@
 use anyhow::Result;
-use bytewinter_core::clock::unix_now;
-use bytewinter_core::overview::{Overview, load_overview};
-use bytewinter_core::store::{default_store_path, open_store};
+use repostase_core::clock::unix_now;
+use repostase_core::overview::{Overview, load_overview};
+use repostase_core::store::{default_store_path, open_store};
 
 use super::describe_error::describe_error;
 

@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use bytewinter_core::clock::unix_now;
-use bytewinter_core::overview::refresh_overview;
-use bytewinter_core::rebuild::{RebuildRequest, RebuildStatus, login_shell_path, rebuild_repo};
-use bytewinter_core::store::{default_store_path, load_roots, open_store};
+use repostase_core::clock::unix_now;
+use repostase_core::overview::refresh_overview;
+use repostase_core::rebuild::{RebuildRequest, RebuildStatus, login_shell_path, rebuild_repo};
+use repostase_core::store::{default_store_path, load_roots, open_store};
 use tauri::{AppHandle, Emitter, State};
 
 use super::describe_error::describe_error;

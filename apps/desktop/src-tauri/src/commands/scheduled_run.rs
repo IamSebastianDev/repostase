@@ -1,6 +1,6 @@
 use anyhow::Result;
-use bytewinter_core::size::format_bytes;
-use bytewinter_core::store::{SweepMode, default_store_path, load_settings, open_store};
+use repostase_core::size::format_bytes;
+use repostase_core::store::{SweepMode, default_store_path, load_settings, open_store};
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::notify::notify;

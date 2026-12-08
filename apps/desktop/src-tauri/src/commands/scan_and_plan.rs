@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use anyhow::Result;
-use bytewinter_core::job::Job;
-use bytewinter_core::store::{default_store_path, load_roots, open_store, save_scan};
-use bytewinter_core::sweep::{PrepareRequest, PreparedSweep, prepare_repo_sweep, prepare_sweep};
+use repostase_core::job::Job;
+use repostase_core::store::{default_store_path, load_roots, open_store, save_scan};
+use repostase_core::sweep::{PrepareRequest, PreparedSweep, prepare_repo_sweep, prepare_sweep};
 use tauri::AppHandle;
 
 use super::emit_progress::emit_progress;

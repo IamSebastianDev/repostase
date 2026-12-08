@@ -1,5 +1,5 @@
-import type { JobProgress, Overview, RemovalPreview, RepoDetail } from '@bytewinter/ui';
-import type { RuleChoice, Settings, SweepPlan, SweepResult } from '@bytewinter/ui';
+import type { JobProgress, Overview, RemovalPreview, RepoDetail } from '@repostase/ui';
+import type { RuleChoice, Settings, SweepPlan, SweepResult } from '@repostase/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';

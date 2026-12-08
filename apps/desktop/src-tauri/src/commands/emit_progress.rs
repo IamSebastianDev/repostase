@@ -1,4 +1,4 @@
-use bytewinter_core::job::Progress;
+use repostase_core::job::Progress;
 use tauri::{AppHandle, Emitter};
 
 /// Returns a progress callback that forwards to the window.

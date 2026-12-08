@@ -1,4 +1,4 @@
-import { TrayPopover } from '@bytewinter/ui';
+import { TrayPopover } from '@repostase/ui';
 import { derived } from '@grainular/grains';
 import { $render, html } from '@grainular/nord';
 import { trayPopover } from './state/tray.js';

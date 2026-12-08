@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use bytewinter_core::scanner::resolve_paths;
-use bytewinter_core::store::{default_store_path, load_roots, open_store, save_roots};
+use repostase_core::scanner::resolve_paths;
+use repostase_core::store::{default_store_path, load_roots, open_store, save_roots};
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 

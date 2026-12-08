@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use anyhow::{Result, anyhow};
-use bytewinter_core::removal::RemovalPreview;
-use bytewinter_core::sweep::PreparedSweep;
+use repostase_core::removal::RemovalPreview;
+use repostase_core::sweep::PreparedSweep;
 
 /// What the app remembers between two commands.
 #[derive(Default)]

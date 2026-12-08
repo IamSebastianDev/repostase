@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use bytewinter_core::store::{self, RepoDetail, default_store_path, load_roots, open_store};
+use repostase_core::store::{self, RepoDetail, default_store_path, load_roots, open_store};
 
 use super::describe_error::describe_error;
 

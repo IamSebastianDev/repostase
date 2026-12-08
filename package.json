@@ -1,9 +1,9 @@
 {
-  "name": "bytewinter",
+  "name": "repostase",
   "private": true,
   "workspaces": [
     "packages/@repository/*",
-    "packages/@bytewinter/*",
+    "packages/@repostase/*",
     "apps/*"
   ],
   "type": "module",
@@ -11,7 +11,7 @@
     "prepare": "lefthook install",
     "lint": "oxlint --no-error-on-unmatched-pattern",
     "format:check": "oxfmt --check",
-    "typecheck": "npm run build -w @bytewinter/ui && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w @repostase/ui && npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },

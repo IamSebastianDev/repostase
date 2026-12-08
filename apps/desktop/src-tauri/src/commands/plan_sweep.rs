@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
-use bytewinter_core::size::format_bytes;
+use repostase_core::size::format_bytes;
 use serde_json::{Value, json};
 use tauri::{AppHandle, State};
 

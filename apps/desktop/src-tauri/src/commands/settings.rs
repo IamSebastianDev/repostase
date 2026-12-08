@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use bytewinter_core::schedule::next_run;
-use bytewinter_core::store::{Settings, default_store_path, load_roots, load_settings, open_store};
-use bytewinter_core::store::{pinned_repos, save_settings};
-use bytewinter_core::sweep::rule_choices;
+use repostase_core::schedule::next_run;
+use repostase_core::store::{Settings, default_store_path, load_roots, load_settings, open_store};
+use repostase_core::store::{pinned_repos, save_settings};
+use repostase_core::sweep::rule_choices;
 use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;

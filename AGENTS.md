@@ -1,6 +1,6 @@
 # Product principles
 
-Bytewinter is free, open source, flexible, extendible and beautiful. Weigh every decision on a feature against the five principles in `README.md`, and say so when an idea or a request works against one.
+Repostase is free, open source, flexible, extendible and beautiful. Weigh every decision on a feature against the five principles in `README.md`, and say so when an idea or a request works against one.
 
 # Testing principles
 
@@ -66,7 +66,7 @@ Rust has to stay reviewable for someone who doesn't write it daily.
 
 - Prefer fluid layouts that adapt to the viewport by themselves, such as flex wrapping and intrinsic sizing, over breakpoints. A measured breakpoint goes stale as soon as the content changes.
 - Use Tailwind utilities inline. Where that gets unreadable, move to a CSS file beside the component and use `@apply`.
-- Colours and fonts are theme tokens in `@bytewinter/ui/theme.css`; don't hard-code them in components. The whole look is themeable by overriding tokens.
+- Colours and fonts are theme tokens in `@repostase/ui/theme.css`; don't hard-code them in components. The whole look is themeable by overriding tokens.
 - Avoid arbitrary values such as `text-[13px]`. Use the scale, or add the value to the theme when there is a good reason to deviate.
 
 ## Nørd

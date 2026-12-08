@@ -8,17 +8,17 @@ You need macOS, stable Rust, Node.js and git.
 npm install                                   # tooling and git hooks
 npx playwright install webkit                 # once, for the UI tests
 npm run build                                 # needed before compiling the desktop shell
-npm run tauri dev -w @bytewinter/desktop      # run the app with live reload
+npm run tauri dev -w @repostase/desktop      # run the app with live reload
 ```
 
 ## Layout
 
-| Path                      | Contents                                          |
-| ------------------------- | ------------------------------------------------- |
-| `crates/bytewinter-core`  | Scanner, statistics, sweep engine, schedule, data |
-| `crates/bytewinter-cli`   | The `bytewinter` command                          |
-| `apps/desktop`            | The Tauri app                                     |
-| `packages/@bytewinter/ui` | Interface components and theme                    |
+| Path                     | Contents                                          |
+| ------------------------ | ------------------------------------------------- |
+| `crates/repostase-core`  | Scanner, statistics, sweep engine, schedule, data |
+| `crates/repostase-cli`   | The `repostase` command                           |
+| `apps/desktop`           | The Tauri app                                     |
+| `packages/@repostase/ui` | Interface components and theme                    |
 
 ## Checks
 
@@ -43,8 +43,8 @@ Interface text is short and factual.
 
 ## Adding a toolchain
 
-1. Add a row to `crates/bytewinter-core/src/sweep/built_in_ecosystems.rs`: name, marker files, folders, recipe, and whether it is on by default.
-2. If the folders can be rebuilt, add a recipe in `crates/bytewinter-core/src/rebuild/recipes`. Otherwise use `no_recipe`.
+1. Add a row to `crates/repostase-core/src/sweep/built_in_ecosystems.rs`: name, marker files, folders, recipe, and whether it is on by default.
+2. If the folders can be rebuilt, add a recipe in `crates/repostase-core/src/rebuild/recipes`. Otherwise use `no_recipe`.
 3. Add a test that scans a repository with that output.
 
 To try a folder without changing the code, add it under Build output in the settings.

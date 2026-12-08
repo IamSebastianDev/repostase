@@ -1,4 +1,4 @@
-import type { WindowControls } from '@bytewinter/ui';
+import type { WindowControls } from '@repostase/ui';
 import { grain, readonly } from '@grainular/grains';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 

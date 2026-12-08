@@ -2,9 +2,9 @@ use std::thread;
 use std::time::Duration;
 
 use anyhow::Result;
-use bytewinter_core::clock::unix_now;
-use bytewinter_core::schedule::is_due;
-use bytewinter_core::store::{default_store_path, open_store};
+use repostase_core::clock::unix_now;
+use repostase_core::schedule::is_due;
+use repostase_core::store::{default_store_path, open_store};
 use tauri::AppHandle;
 
 use crate::commands::scheduled_run;
@@ -29,7 +29,7 @@ pub fn start_scheduler(app: AppHandle) {
             // Nobody is watching, so a failure is only recorded. The run is tried
             // again later.
             if let Err(error) = scheduled_run(&app) {
-                eprintln!("bytewinter: scheduled run failed: {error:#}");
+                eprintln!("repostase: scheduled run failed: {error:#}");
             }
         }
     });

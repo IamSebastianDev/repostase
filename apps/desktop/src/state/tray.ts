@@ -1,4 +1,4 @@
-import type { Overview, Schedule } from '@bytewinter/ui';
+import type { Overview, Schedule } from '@repostase/ui';
 import { grain, readonly } from '@grainular/grains';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
